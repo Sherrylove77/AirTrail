@@ -1,18 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CountryPicker } from '../components/CountryPicker';
-import { DatePicker } from '../components/DatePicker';
 import { Chips } from '../components/Section';
+import { SwipeActions } from '../components/SwipeActions';
 import { MrzStrip } from '../components/TravelDocs';
 import { countryName, flagEmoji } from '../services/airports';
 import { checkPassport, checkVisa, docStatusHint } from '../services/docCompliance';
@@ -22,17 +15,6 @@ import type { PassportDoc, VisaDoc } from '../types';
 
 type Tab = 'passport' | 'visa';
 
-const ENTRY_OPTIONS: { label: string; value: NonNullable<VisaDoc['entries']> }[] = [
-  { label: '单次', value: 'SINGLE' },
-  { label: '两次', value: 'DOUBLE' },
-  { label: '多次', value: 'MULTIPLE' },
-];
-
-const CATEGORY_OPTIONS = ['旅游', '商务', '留学', '工作', '探亲', '过境', '其他'].map((label) => ({
-  label,
-  value: label,
-}));
-
 function mrzHolder(name: string): string {
   const cleaned = name
     .toUpperCase()
@@ -40,60 +22,6 @@ function mrzHolder(name: string): string {
     .trim()
     .replace(/ +/g, '<');
   return cleaned || 'TRAVELER';
-}
-
-function normalizeCountry(input: string): string {
-  return input.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
-}
-
-function isDate(input: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(input.trim());
-}
-
-function todayKey(): string {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
-/** 日期选择字段：点选打开日历，可清除。 */
-function DateField({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <View style={styles.dateField}>
-        <Pressable onPress={() => setOpen(true)} style={styles.dateFieldMain}>
-          <Ionicons name="calendar-outline" size={16} color={colors.textFaint} />
-          <Text style={[styles.dateFieldText, value ? null : styles.datePlaceholder]}>
-            {value || placeholder}
-          </Text>
-        </Pressable>
-        {value ? (
-          <Pressable onPress={() => onChange('')} hitSlop={8}>
-            <Ionicons name="close-circle" size={17} color={colors.textFaint} />
-          </Pressable>
-        ) : null}
-      </View>
-      <DatePicker
-          visible={open}
-          value={value || todayKey()}
-          onSelect={(d) => {
-            onChange(d);
-            setOpen(false);
-          }}
-          onClose={() => setOpen(false)}
-        />
-    </>
-  );
 }
 
 /** 圆形签证章，纯装饰。 */
@@ -215,164 +143,16 @@ function VisaCard({ doc }: { doc: VisaDoc }) {
   );
 }
 
+
 export default function PassportScreen() {
-  const { passports, visas, settings, addPassport, updatePassport, removePassport, addVisa, updateVisa, removeVisa } =
-    useApp();
+  const router = useRouter();
+  const { passports, visas, removePassport, removeVisa } = useApp();
   const [tab, setTab] = useState<Tab>('passport');
-  const [adding, setAdding] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [categoryCustom, setCategoryCustom] = useState('');
-
-  const [country, setCountry] = useState('');
-  const [kind, setKind] = useState<'passport' | 'id'>('passport');
-  const [holder, setHolder] = useState('');
-  const [number, setNumber] = useState('');
-  const [place, setPlace] = useState('');
-  const [validUntil, setValidUntil] = useState('');
-  const [category, setCategory] = useState('');
-  const [entries, setEntries] = useState<NonNullable<VisaDoc['entries']>>('SINGLE');
-  const [issueDate, setIssueDate] = useState('');
-  const [expiryDate, setExpiryDate] = useState('');
-  const [note, setNote] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [ackedWarnings, setAckedWarnings] = useState<string | null>(null);
-
   const stamped = useMemo(() => visas.filter((v) => v.kind === 'stamp').length, [visas]);
-
-  const formIssues = useMemo(
-    () =>
-      tab === 'passport'
-        ? checkPassport({
-            country,
-            kind,
-            holderName: holder.trim() || undefined,
-            number: number.trim() || undefined,
-            placeOfIssue: place.trim() || undefined,
-            validUntil: validUntil.trim() || undefined,
-          })
-        : checkVisa({
-            country,
-            kind: 'visa',
-            category:
-              (category === '其他' ? categoryCustom.trim() : category.trim()) || undefined,
-            entries,
-            number: number.trim() || undefined,
-            issueDate: issueDate.trim() || undefined,
-            expiryDate: expiryDate.trim() || undefined,
-            note: note.trim() || undefined,
-          }),
-    [tab, country, kind, holder, number, place, validUntil, category, categoryCustom, entries, issueDate, expiryDate, note],
-  );
-  const formErrors = formIssues.filter((i) => i.level === 'error');
-  const formWarnings = formIssues.filter((i) => i.level === 'warning');
-  const warningsKey = formWarnings.map((i) => i.message).join('|');
-
-  function startEditPassport(doc: PassportDoc) {
-    setTab('passport');
-    setEditingId(doc.id);
-    setCountry(doc.country);
-    setKind(doc.kind);
-    setHolder(doc.holderName ?? '');
-    setNumber(doc.number ?? '');
-    setPlace(doc.placeOfIssue ?? '');
-    setValidUntil(doc.validUntil ?? '');
-    setError(null);
-    setAdding(true);
-  }
-
-  function startEditVisa(doc: VisaDoc) {
-    setTab('visa');
-    setEditingId(doc.id);
-    setCountry(doc.country);
-    const cat = doc.category ?? '';
-    if (CATEGORY_OPTIONS.some((o) => o.value === cat)) {
-      setCategory(cat);
-      setCategoryCustom('');
-    } else {
-      setCategory(cat ? '其他' : '');
-      setCategoryCustom(cat);
-    }
-    setEntries(doc.entries ?? 'SINGLE');
-    setNumber(doc.number ?? '');
-    setIssueDate(doc.issueDate ?? '');
-    setExpiryDate(doc.expiryDate ?? '');
-    setNote(doc.note ?? '');
-    setError(null);
-    setAdding(true);
-  }
-
-  function resetForm() {
-    setEditingId(null);
-    setCategoryCustom('');
-    setCountry('');
-    setNumber('');
-    setPlace('');
-    setValidUntil('');
-    setCategory('');
-    setEntries('SINGLE');
-    setIssueDate('');
-    setExpiryDate('');
-    setNote('');
-    setError(null);
-  }
-
-  async function onSave() {
-    if (formErrors.length > 0) {
-      setError(`合规筛查未通过：${formErrors[0].message}`);
-      return;
-    }
-    if (formWarnings.length > 0 && ackedWarnings !== warningsKey) {
-      setAckedWarnings(warningsKey);
-      setError('合规筛查有提醒（见下方），确认无误后再次点保存');
-      return;
-    }
-    const code = normalizeCountry(country);
-    if (code.length !== 2) {
-      setError('请选择国家 / 地区');
-      return;
-    }
-    if (validUntil.trim() && !isDate(validUntil)) {
-      setError('有效期格式应为 YYYY-MM-DD');
-      return;
-    }
-    if ((issueDate.trim() && !isDate(issueDate)) || (expiryDate.trim() && !isDate(expiryDate))) {
-      setError('签证日期格式应为 YYYY-MM-DD');
-      return;
-    }
-    if (tab === 'passport') {
-      const doc = {
-        country: code,
-        kind,
-        holderName: holder.trim() || settings.travelerName.trim() || undefined,
-        number: number.trim() || undefined,
-        placeOfIssue: place.trim() || undefined,
-        validUntil: validUntil.trim() || undefined,
-      };
-      if (editingId) await updatePassport(editingId, doc);
-      else await addPassport(doc);
-    } else {
-      const doc = {
-        country: code,
-        kind: 'visa' as const,
-        category:
-          (category === '其他' ? categoryCustom.trim() : category.trim()) || undefined,
-        entries,
-        number: number.trim() || undefined,
-        issueDate: issueDate.trim() || undefined,
-        expiryDate: expiryDate.trim() || undefined,
-        note: note.trim() || holder.trim() || settings.travelerName.trim() || undefined,
-      };
-      if (editingId) await updateVisa(editingId, doc);
-      else await addVisa(doc);
-    }
-    setHolder('');
-    resetForm();
-    setAdding(false);
-  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.stats}>
           <View style={styles.statCell}>
             <Text style={styles.statValue}>{passports.length}</Text>
@@ -395,11 +175,7 @@ export default function PassportScreen() {
               { label: '签证页', value: 'visa' as const },
             ]}
             value={tab}
-            onChange={(value) => {
-              setTab(value);
-              setAdding(false);
-              resetForm();
-            }}
+            onChange={setTab}
           />
         </View>
 
@@ -408,157 +184,29 @@ export default function PassportScreen() {
             {tab === 'passport' ? 'My Passports' : 'Visa Collection Pages'}
           </Text>
           <Pressable
-            onPress={() => {
-              if (adding) {
-                setAdding(false);
-                resetForm();
-              } else {
-                resetForm();
-                setAdding(true);
-              }
-            }}
+            onPress={() => router.push({ pathname: '/doc-edit', params: { tab } })}
             style={styles.addBtn}
           >
-            <Ionicons
-              name={adding ? 'close' : 'add'}
-              size={15}
-              color={colors.accent}
-            />
-            <Text style={styles.addBtnText}>
-              {adding ? '取消' : tab === 'passport' ? '添加护照' : '添加签证'}
-            </Text>
+            <Ionicons name="add" size={15} color={colors.accent} />
+            <Text style={styles.addBtnText}>{tab === 'passport' ? '添加护照' : '添加签证'}</Text>
           </Pressable>
         </View>
-
-        {adding ? (
-          <View style={styles.form}>
-            <Text style={styles.formLabel}>国家 / 地区</Text>
-            <CountryPicker value={country} onChange={setCountry} />
-
-            {tab === 'passport' ? (
-              <>
-                <Text style={styles.formLabel}>证件类型</Text>
-                <Chips
-                  options={[
-                    { label: '护照', value: 'passport' as const },
-                    { label: '身份证件', value: 'id' as const },
-                  ]}
-                  value={kind}
-                  onChange={setKind}
-                />
-                <Text style={styles.formLabel}>持照人（留空用设置里的姓名）</Text>
-                <TextInput
-                  value={holder}
-                  onChangeText={setHolder}
-                  placeholder={settings.travelerName || 'ZHANG SAN'}
-                  placeholderTextColor={colors.textFaint}
-                  autoCapitalize="characters"
-                  style={styles.input}
-                />
-                <Text style={styles.formLabel}>护照号</Text>
-                <TextInput
-                  value={number}
-                  onChangeText={setNumber}
-                  placeholder="E12345678"
-                  placeholderTextColor={colors.textFaint}
-                  autoCapitalize="characters"
-                  style={styles.input}
-                />
-                <Text style={styles.formLabel}>签发地</Text>
-                <TextInput
-                  value={place}
-                  onChangeText={setPlace}
-                  placeholder="Shanghai"
-                  placeholderTextColor={colors.textFaint}
-                  style={styles.input}
-                />
-                <Text style={styles.formLabel}>有效期至</Text>
-                <DateField value={validUntil} onChange={setValidUntil} placeholder="选择日期" />
-              </>
-            ) : (
-              <>
-                <Text style={styles.formLabel}>签证类别</Text>
-                <Chips options={CATEGORY_OPTIONS} value={category} onChange={setCategory} />
-                {category === '其他' ? (
-                  <TextInput
-                    value={categoryCustom}
-                    onChangeText={setCategoryCustom}
-                    placeholder="填写类别，如 F1"
-                    placeholderTextColor={colors.textFaint}
-                    style={[styles.input, styles.customInput]}
-                  />
-                ) : null}
-                <Text style={styles.formLabel}>入境次数</Text>
-                <Chips options={ENTRY_OPTIONS} value={entries} onChange={setEntries} />
-                <Text style={styles.formLabel}>签证号</Text>
-                <TextInput
-                  value={number}
-                  onChangeText={setNumber}
-                  placeholder="202691F15671"
-                  placeholderTextColor={colors.textFaint}
-                  style={styles.input}
-                />
-                <Text style={styles.formLabel}>签发日期</Text>
-                <DateField value={issueDate} onChange={setIssueDate} placeholder="选择日期" />
-                <Text style={styles.formLabel}>有效期至</Text>
-                <DateField value={expiryDate} onChange={setExpiryDate} placeholder="选择日期" />
-                <Text style={styles.formLabel}>备注 / 持照人</Text>
-                <TextInput
-                  value={note}
-                  onChangeText={setNote}
-                  placeholder="留空用设置里的姓名"
-                  placeholderTextColor={colors.textFaint}
-                  style={styles.input}
-                />
-              </>
-            )}
-
-            {formIssues.length > 0 ? (
-              <View style={styles.issues}>
-                <Text style={styles.issuesTitle}>合规筛查</Text>
-                {formIssues.map((issue, i) => (
-                  <Text
-                    key={`${issue.field}-${i}`}
-                    style={issue.level === 'error' ? styles.issueError : styles.issueWarning}
-                  >
-                    {issue.level === 'error' ? '✕' : '⚠'} {issue.message}
-                  </Text>
-                ))}
-              </View>
-            ) : (
-              <Text style={styles.compliant}>✓ 合规筛查通过</Text>
-            )}
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <Pressable onPress={() => void onSave()} style={styles.saveBtn}>
-              <Text style={styles.saveBtnText}>
-              {formWarnings.length > 0 && ackedWarnings === warningsKey
-                ? '确认提醒，仍要保存'
-                : editingId
-                  ? '保存修改'
-                  : '保存到本机'}
-            </Text>
-            </Pressable>
-          </View>
-        ) : null}
 
         {tab === 'passport' ? (
           passports.length > 0 ? (
             passports.map((doc) => (
               <View key={doc.id} style={styles.cardWrap}>
-                <PassportCard doc={doc} />
+                <SwipeActions
+                  onEdit={() =>
+                    router.push({ pathname: '/doc-edit', params: { tab: 'passport', id: doc.id } })
+                  }
+                  onDelete={() => void removePassport(doc.id)}
+                >
+                  <PassportCard doc={doc} />
+                </SwipeActions>
                 {docStatusHint(checkPassport(doc)) ? (
                   <Text style={styles.cardHint}>⚠ {docStatusHint(checkPassport(doc))}</Text>
                 ) : null}
-                <View style={styles.cardActions}>
-                  <Pressable onPress={() => startEditPassport(doc)} style={styles.editBtn}>
-                    <Ionicons name="create-outline" size={13} color={colors.accent} />
-                    <Text style={styles.editText}>编辑</Text>
-                  </Pressable>
-                  <Pressable onPress={() => void removePassport(doc.id)} style={styles.deleteBtn}>
-                  <Ionicons name="trash-outline" size={13} color={colors.bad} />
-                    <Text style={styles.deleteText}>删除</Text>
-                  </Pressable>
-                </View>
               </View>
             ))
           ) : (
@@ -567,26 +215,24 @@ export default function PassportScreen() {
         ) : visas.length > 0 ? (
           visas.map((doc) => (
             <View key={doc.id} style={styles.visaWrap}>
-              <VisaCard doc={doc} />
+              <SwipeActions
+                onEdit={() =>
+                  router.push({ pathname: '/doc-edit', params: { tab: 'visa', id: doc.id } })
+                }
+                onDelete={() => void removeVisa(doc.id)}
+              >
+                <VisaCard doc={doc} />
+              </SwipeActions>
               {docStatusHint(checkVisa(doc)) ? (
                 <Text style={styles.cardHint}>⚠ {docStatusHint(checkVisa(doc))}</Text>
               ) : null}
-              <View style={styles.cardActions}>
-                <Pressable onPress={() => startEditVisa(doc)} style={styles.editBtn}>
-                  <Ionicons name="create-outline" size={13} color={colors.accent} />
-                  <Text style={styles.editText}>编辑</Text>
-                </Pressable>
-                <Pressable onPress={() => void removeVisa(doc.id)} style={styles.deleteBtn}>
-                <Ionicons name="trash-outline" size={13} color={colors.bad} />
-                  <Text style={styles.deleteText}>删除</Text>
-                </Pressable>
-              </View>
             </View>
           ))
         ) : (
           <Text style={styles.empty}>还没有签证记录，点右上角「添加签证」录入。</Text>
         )}
 
+        <Text style={styles.swipeHint}>向右滑动卡片，可编辑或删除</Text>
         <Text style={styles.disclaimer}>
           护照与签证信息仅保存在本机，不会上传；数据用于生成你的旅行证件页，请勿填写完整证件号等敏感信息。
         </Text>
@@ -700,6 +346,7 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     textAlign: 'center',
   },
+  swipeHint: { color: colors.textFaint, fontSize: 12, textAlign: 'center', marginTop: 4, marginBottom: 8 },
   disclaimer: { color: colors.textFaint, fontSize: 11, lineHeight: 17, marginTop: 8 },
   passport: {
     borderRadius: radius.lg,
