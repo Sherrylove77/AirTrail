@@ -7,7 +7,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { getRandomBytes } from 'expo-crypto';
 import { AppState, type AppStateStatus } from 'react-native';
+import {
+  applyBackup,
+  buildBackupPayload,
+  encryptBackup,
+  type BackupPayload,
+  type RestoreMode,
+} from '../services/backup';
 import { decryptBuiltinApiKey } from '../services/builtinKey';
 import { demoFlightForTrip, isDemoTripId, simulateLive } from '../services/demo';
 import {
@@ -25,10 +33,12 @@ import {
   DEFAULT_SETTINGS,
   getApiKey,
   getQuota,
+  loadLastBackupAt,
   loadPassports,
   loadSettings,
   loadTrips,
   loadVisas,
+  saveLastBackupAt,
   saveSettings,
   saveTrips,
   setApiKey as persistApiKey,
@@ -95,6 +105,17 @@ interface AppValue {
   saveApiKey: (key: string) => Promise<void>;
   exportTrips: () => string;
   importTrips: (json: string) => Promise<number>;
+  /** 上次成功导出加密备份的时间（epoch 毫秒），从未备份时为 null */
+  lastBackupAt: number | null;
+  /** 生成加密备份文件文本（行程+设置，证件按勾选包含，API Key 永不写入） */
+  createEncryptedBackup: (password: string, includeDocuments: boolean) => Promise<string>;
+  /** 备份文件已分享/保存后记录备份时间 */
+  markBackupCompleted: () => Promise<void>;
+  /** 把已解密的备份按合并/覆盖模式恢复，并重排提醒、同步设置与证件 */
+  restoreBackup: (
+    payload: BackupPayload,
+    mode: RestoreMode,
+  ) => Promise<{ addedTrips: number; skippedTrips: number; addedDocuments: number }>;
   clearNotice: () => void;
 }
 
@@ -107,6 +128,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [apiKey, setApiKeyState] = useState('');
   const [quota, setQuota] = useState<Quota>({ month: '', count: 0 });
   const [refreshing, setRefreshing] = useState(false);
+  const [lastBackupAt, setLastBackupAt] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { now, tickNow } = useNow(ready);
   const {
@@ -119,6 +141,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addVisa,
     updateVisa,
     removeVisa,
+    replaceDocuments,
   } = useDocuments();
 
   // 这些 ref 让定时器和异步回调读到最新状态；每个写入状态的地方都会同步更新对应的 ref
@@ -144,15 +167,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [loadedTrips, loadedSettings, storedKey, loadedQuota, loadedPassports, loadedVisas] =
-        await Promise.all([
-          loadTrips(),
-          loadSettings(),
-          getApiKey(),
-          getQuota(),
-          loadPassports(),
-          loadVisas(),
-        ]);
+      const [
+        loadedTrips,
+        loadedSettings,
+        storedKey,
+        loadedQuota,
+        loadedPassports,
+        loadedVisas,
+        loadedLastBackupAt,
+      ] = await Promise.all([
+        loadTrips(),
+        loadSettings(),
+        getApiKey(),
+        getQuota(),
+        loadPassports(),
+        loadVisas(),
+        loadLastBackupAt(),
+      ]);
       // 设备上还没有 Key 时，解密内置的 Key 并存入安全存储
       let key = storedKey;
       if (!key) {
@@ -173,6 +204,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSettings(loadedSettings);
       setApiKeyState(key);
       setQuota(loadedQuota);
+      setLastBackupAt(loadedLastBackupAt);
       hydrateDocuments(loadedPassports, loadedVisas);
       persist(list);
       setReady(true);
@@ -426,6 +458,74 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
+  const createEncryptedBackup = useCallback(
+    async (password: string, includeDocuments: boolean): Promise<string> => {
+      const payload = buildBackupPayload({
+        trips: tripsRef.current,
+        settings: settingsRef.current,
+        passports,
+        visas,
+        includeDocuments,
+        createdAt: Date.now(),
+      });
+      return encryptBackup(payload, password, (length) => getRandomBytes(length));
+    },
+    [passports, visas],
+  );
+
+  const markBackupCompleted = useCallback(async () => {
+    const at = Date.now();
+    setLastBackupAt(at);
+    await saveLastBackupAt(at);
+  }, []);
+
+  const restoreBackup = useCallback(
+    async (payload: BackupPayload, mode: RestoreMode) => {
+      const result = applyBackup(
+        {
+          trips: tripsRef.current,
+          passports,
+          visas,
+          settings: settingsRef.current,
+        },
+        payload,
+        mode,
+      );
+      // 数据源切换语义与设置页一致：真实模式清演示行程，演示模式无行程时补种子
+      let nextTrips = tripsForDataSource(result.trips, result.settings.dataSource, Date.now());
+      if (result.settings.dataSource === 'demo' && nextTrips.length === 0) {
+        nextTrips = demoTrips();
+      }
+      // 取消已被覆盖/清掉的行程的本机提醒
+      const keptIds = new Set(nextTrips.map((t) => t.id));
+      for (const trip of tripsRef.current) {
+        if (!keptIds.has(trip.id)) await cancelReminder(trip.reminderId);
+      }
+      // 为新恢复的行程按 reminderLeadMin 重新调度提醒
+      const scheduled: Trip[] = [];
+      for (const trip of nextTrips) {
+        if (!trip.reminderId && trip.reminderLeadMin) {
+          scheduled.push({ ...trip, reminderId: await scheduleReminder(trip) });
+        } else {
+          scheduled.push(trip);
+        }
+      }
+      settingsRef.current = result.settings;
+      setSettings(result.settings);
+      await saveSettings(result.settings);
+      if (result.documentsChanged) {
+        await replaceDocuments(result.passports, result.visas);
+      }
+      persist(scheduled);
+      return {
+        addedTrips: result.addedTrips,
+        skippedTrips: result.skippedTrips,
+        addedDocuments: result.addedDocuments,
+      };
+    },
+    [passports, visas, persist, replaceDocuments],
+  );
+
   useEffect(() => {
     if (!ready) return;
     const timer = setInterval(() => {
@@ -487,6 +587,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         saveApiKey,
         exportTrips,
         importTrips,
+        lastBackupAt,
+        createEncryptedBackup,
+        markBackupCompleted,
+        restoreBackup,
         clearNotice: () => setNotice(null),
       }}
     >

@@ -59,6 +59,19 @@ export function useDocuments() {
     await saveVisas(next);
   }, []);
 
+  /** 加密备份恢复时整体替换证件，并写入安全存储。 */
+  const replaceDocuments = useCallback(
+    async (nextPassports: PassportDoc[], nextVisas: VisaDoc[]) => {
+      passportsRef.current = nextPassports;
+      visasRef.current = nextVisas;
+      setPassports(nextPassports);
+      setVisas(nextVisas);
+      await savePassports(nextPassports);
+      await saveVisas(nextVisas);
+    },
+    [],
+  );
+
 
   return {
     passports,
@@ -70,5 +83,6 @@ export function useDocuments() {
     addVisa,
     updateVisa,
     removeVisa,
+    replaceDocuments,
   };
 }

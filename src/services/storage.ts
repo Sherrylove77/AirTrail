@@ -9,6 +9,7 @@ const K_QUOTA = 'airtrail.quota.v1';
 const K_API_KEY = 'airtrail.apiKey';
 const K_PASSPORTS = 'airtrail.passports.v1';
 const K_VISAS = 'airtrail.visas.v1';
+const K_LAST_BACKUP = 'airtrail.lastBackupAt.v1';
 
 export const DEFAULT_SETTINGS: Settings = {
   dataSource: 'live',
@@ -69,7 +70,7 @@ function optString(v: unknown): string | undefined {
   return typeof v === 'string' && v ? v : undefined;
 }
 
-function validatePassport(raw: unknown): PassportDoc | null {
+export function validatePassport(raw: unknown): PassportDoc | null {
   if (!isRecord(raw)) return null;
   if (typeof raw.id !== 'string' || !raw.id) return null;
   if (typeof raw.country !== 'string' || !raw.country) return null;
@@ -86,7 +87,7 @@ function validatePassport(raw: unknown): PassportDoc | null {
   };
 }
 
-function validateVisa(raw: unknown): VisaDoc | null {
+export function validateVisa(raw: unknown): VisaDoc | null {
   if (!isRecord(raw)) return null;
   if (typeof raw.id !== 'string' || !raw.id) return null;
   if (typeof raw.country !== 'string' || !raw.country) return null;
@@ -225,4 +226,14 @@ export function bumpQuota(): Promise<Quota> {
   });
   quotaChain = run.catch(() => undefined);
   return run;
+}
+
+/** 上次成功导出加密备份的时间（epoch 毫秒），从未备份时为 null */
+export async function loadLastBackupAt(): Promise<number | null> {
+  const value = await readJson<number | null>(K_LAST_BACKUP, null);
+  return typeof value === 'number' && value > 0 ? value : null;
+}
+
+export async function saveLastBackupAt(at: number): Promise<void> {
+  await writeJson(K_LAST_BACKUP, at);
 }

@@ -3,6 +3,7 @@ import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { EncryptedBackupSection } from '../../components/EncryptedBackup';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Chips, Section } from '../../components/Section';
 import { getOpenSkyRemaining } from '../../services/live';
@@ -170,7 +171,12 @@ export default function SettingsScreen() {
           <Text style={styles.note}>添加行程时按此提前量安排本地通知，可在航班详情里逐条修改。</Text>
         </Section>
 
-        <Section title="行程备份" accent={colors.info}>
+        <EncryptedBackupSection />
+
+        <Section title="行程 JSON 导出/导入" accent={colors.info}>
+          <Text style={styles.note}>
+            明文 JSON，只含航班号、日期和提醒提前量（不含证件与完整快照），适合快速迁移行程列表；完整备份请用上面的加密备份。
+          </Text>
           <View style={styles.row}>
             <Pressable onPress={() => void onExport()} style={styles.button}>
               <Text style={styles.buttonText}>导出到剪贴板</Text>
