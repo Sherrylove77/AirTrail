@@ -1,0 +1,228 @@
+import * as Clipboard from 'expo-clipboard';
+import { useState } from 'react';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { Chips, Section } from '../../components/Section';
+import { getOpenSkyRemaining } from '../../services/live';
+import { FREE_MONTHLY_QUOTA, useApp } from '../../state/AppContext';
+import { colors, radius } from '../../theme';
+
+const REFRESH_OPTIONS = [
+  { label: '关闭', value: 0 },
+  { label: '15 分钟', value: 15 },
+  { label: '30 分钟', value: 30 },
+  { label: '60 分钟', value: 60 },
+];
+
+const REMINDER_OPTIONS = [
+  { label: '关闭', value: 0 },
+  { label: '40 分钟', value: 40 },
+  { label: '1 小时', value: 60 },
+  { label: '2 小时', value: 120 },
+  { label: '3 小时', value: 180 },
+];
+
+const SOURCE_OPTIONS = [
+  { label: '真实 API', value: 'live' as const },
+  { label: '演示数据', value: 'demo' as const },
+];
+
+export default function SettingsScreen() {
+  const { settings, apiKey, quota, updateSettings, saveApiKey, exportTrips, importTrips } = useApp();
+  const [keyInput, setKeyInput] = useState('');
+  const [keyMessage, setKeyMessage] = useState<string | null>(null);
+  const [exported, setExported] = useState<string | null>(null);
+  const [importText, setImportText] = useState('');
+  const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [travelerName, setTravelerName] = useState(settings.travelerName);
+
+  const openSkyRemaining = getOpenSkyRemaining();
+
+  async function onSaveKey() {
+    await saveApiKey(keyInput);
+    setKeyInput('');
+    setKeyMessage(keyInput.trim() ? '已保存' : '已清除，重新打开 App 会恢复内置 Key');
+  }
+
+  async function onExport() {
+    const json = exportTrips();
+    setExported(json);
+    try {
+      await Clipboard.setStringAsync(json);
+      setImportMessage(null);
+    } catch {
+      // 剪贴板不可用时，仍可在下方文本框里手动复制
+    }
+  }
+
+  async function onImport() {
+    try {
+      const count = await importTrips(importText);
+      setImportMessage(count > 0 ? `已导入 ${count} 条行程` : '没有可导入的新行程');
+      if (count > 0) setImportText('');
+    } catch (e) {
+      setImportMessage(e instanceof Error ? e.message : '导入失败');
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScreenHeader eyebrow="PREFERENCES" title="设置" subtitle="数据源、提醒与备份" padded={false} />
+
+        <Section title="数据源" accent={colors.accentTeal}>
+          <Chips
+            options={SOURCE_OPTIONS}
+            value={settings.dataSource}
+            onChange={(value) => void updateSettings({ dataSource: value })}
+          />
+          <Text style={styles.note}>
+            真实 API 使用 aviationstack 查询航班状态；演示数据是内置的模拟航班，不消耗请求额度。
+          </Text>
+        </Section>
+
+        <Section title="旅客信息" accent={colors.accentViolet}>
+          <Text style={styles.note}>姓名会显示在登机牌与护照页上，只保存在本机。</Text>
+          <TextInput
+            value={travelerName}
+            onChangeText={setTravelerName}
+            onEndEditing={() => void updateSettings({ travelerName: travelerName.trim() })}
+            placeholder="如 ZHANG SAN 或 张三"
+            placeholderTextColor={colors.textFaint}
+            autoCapitalize="characters"
+            style={styles.input}
+          />
+        </Section>
+
+        <Section title="aviationstack API Key" accent={colors.accent}>
+          <Text style={styles.status}>
+            {apiKey ? `已配置（末四位 ${apiKey.slice(-4)}）` : '尚未配置'}
+          </Text>
+          <TextInput
+            value={keyInput}
+            onChangeText={setKeyInput}
+            placeholder={apiKey ? '输入新 Key 可覆盖，留空保存即清除' : '粘贴你的 access_key'}
+            placeholderTextColor={colors.textFaint}
+            autoCapitalize="none"
+            autoCorrect={false}
+            secureTextEntry
+            style={styles.input}
+          />
+          <View style={styles.row}>
+            <Pressable onPress={() => void onSaveKey()} style={styles.button}>
+              <Text style={styles.buttonText}>保存</Text>
+            </Pressable>
+            <Pressable onPress={() => void Linking.openURL('https://aviationstack.com/signup/free')}>
+              <Text style={styles.link}>免费注册获取 Key ›</Text>
+            </Pressable>
+          </View>
+          {keyMessage ? <Text style={styles.ok}>{keyMessage}</Text> : null}
+          <Text style={styles.note}>
+            默认使用内置 Key，在这里保存会覆盖它。本月已用 {quota.count} / {FREE_MONTHLY_QUOTA} 次（免费版上限）。Key 只保存在本机。
+          </Text>
+        </Section>
+
+        <Section title="自动刷新" accent={colors.accentViolet}>
+          <Chips
+            options={REFRESH_OPTIONS}
+            value={settings.autoRefreshMin}
+            onChange={(value) => void updateSettings({ autoRefreshMin: value })}
+          />
+          <Text style={styles.note}>
+            只在航班起飞前 6 小时到落地后 2 小时之间自动刷新；在飞行中的航班会另外每 45 秒更新一次位置（不消耗上面的额度）。下拉列表可手动刷新。
+          </Text>
+          <Text style={styles.note}>
+            OpenSky 实时位置今日剩余额度：
+            {openSkyRemaining == null ? '尚未查询' : `${openSkyRemaining} 次`}
+          </Text>
+        </Section>
+
+        <Section title="新行程默认提醒" accent={colors.ok}>
+          <Chips
+            options={REMINDER_OPTIONS}
+            value={settings.defaultReminderMin}
+            onChange={(value) => void updateSettings({ defaultReminderMin: value })}
+          />
+          <Text style={styles.note}>添加行程时按此提前量安排本地通知，可在航班详情里逐条修改。</Text>
+        </Section>
+
+        <Section title="行程备份" accent={colors.info}>
+          <View style={styles.row}>
+            <Pressable onPress={() => void onExport()} style={styles.button}>
+              <Text style={styles.buttonText}>导出到剪贴板</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void onImport()}
+              style={[styles.button, importText.trim() ? null : styles.buttonDisabled]}
+            >
+              <Text style={styles.buttonText}>导入</Text>
+            </Pressable>
+          </View>
+          {exported ? (
+            <TextInput value={exported} editable={false} multiline style={styles.area} />
+          ) : null}
+          <TextInput
+            value={importText}
+            onChangeText={setImportText}
+            placeholder="把导出的 JSON 粘贴到这里，然后点导入"
+            placeholderTextColor={colors.textFaint}
+            multiline
+            style={styles.area}
+          />
+          {importMessage ? <Text style={styles.ok}>{importMessage}</Text> : null}
+        </Section>
+
+        <Section title="数据来源" accent={colors.textFaint}>
+          <Text style={styles.note}>航班状态与计划：aviationstack</Text>
+          <Text style={styles.note}>实时位置：adsb.lol、OpenSky Network</Text>
+          <Text style={styles.note}>机场资料：OurAirports；天气：Open-Meteo</Text>
+          <Text style={styles.note}>地图底图：Esri；地图组件：Leaflet</Text>
+        </Section>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  status: { color: colors.text, fontSize: 14, fontWeight: '600', marginBottom: 10 },
+  input: {
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    color: colors.text,
+    fontSize: 14,
+  },
+  area: {
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: colors.textDim,
+    fontSize: 12,
+    minHeight: 84,
+    marginTop: 10,
+    textAlignVertical: 'top',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 12 },
+  button: {
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  buttonDisabled: { opacity: 0.4 },
+  buttonText: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  link: { color: colors.info, fontSize: 14, fontWeight: '700' },
+  ok: { color: colors.ok, fontSize: 13, marginTop: 8 },
+  note: { color: colors.textFaint, fontSize: 12, lineHeight: 18, marginTop: 8 },
+});

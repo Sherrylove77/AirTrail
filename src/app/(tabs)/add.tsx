@@ -1,0 +1,468 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlightCard } from '../../components/FlightCard';
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { demoFlightFor } from '../../services/demo';
+import {
+  normalizeFlightNumber,
+  normalizeAirportCode,
+  searchFlights,
+} from '../../services/flightService';
+import {
+  buildManualFlight,
+  hasAirportCoords,
+  routeDistanceKm,
+} from '../../services/manualFlight';
+import { addDays, deviceToday, diffDays, formatDateLabel } from '../../services/time';
+import { useApp } from '../../state/AppContext';
+import { colors } from '../../theme';
+import type { Flight, Trip } from '../../types';
+
+const PRESETS = [
+  { label: '今天', offset: 0 },
+  { label: '明天', offset: 1 },
+  { label: '后天', offset: 2 },
+];
+
+const MODES = [
+  { label: '按航班号查询', value: 'search' as const },
+  { label: '手动录入', value: 'manual' as const },
+];
+
+function previewTrip(flight: Flight): Trip {
+  return {
+    id: `${flight.flightIata}-${flight.date}`,
+    flightIata: flight.flightIata,
+    date: flight.date,
+    createdAt: 0,
+    flight,
+    changes: [],
+  };
+}
+
+export default function AddScreen() {
+  const router = useRouter();
+  const { settings, apiKey, addTrip, syncQuota } = useApp();
+  const today = deviceToday();
+  const [mode, setMode] = useState<'search' | 'manual'>('search');
+  const [flightNo, setFlightNo] = useState('');
+  const [date, setDate] = useState(today);
+  const [depIata, setDepIata] = useState('');
+  const [arrIata, setArrIata] = useState('');
+  const [depTime, setDepTime] = useState('');
+  const [arrTime, setArrTime] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<Flight[]>([]);
+  const [resultTime, setResultTime] = useState(() => Date.now());
+  const [added, setAdded] = useState<string | null>(null);
+
+  const demo = settings.dataSource === 'demo';
+  const delta = diffDays(date, today);
+  const needDep = delta > 1;
+  const manualKm = mode === 'manual' ? routeDistanceKm(depIata, arrIata) : null;
+
+  async function onSearch() {
+    setError(null);
+    setAdded(null);
+    setResults([]);
+    const code = normalizeFlightNumber(flightNo);
+    if (!code) {
+      setError('请输入 IATA 航班号，例如 CA1831');
+      return;
+    }
+    setResultTime(Date.now());
+    if (demo) {
+      setResults([demoFlightFor(code, date)]);
+      return;
+    }
+    if (!apiKey) {
+      setError('请先到「设置」填写 aviationstack API Key');
+      return;
+    }
+    setLoading(true);
+    try {
+      const list = await searchFlights({ flightIata: code, date, depIata }, apiKey);
+      setResults(list);
+      if (list.length === 0) {
+        setError(
+          `没有找到 ${code} 在 ${formatDateLabel(date)} 的航班，请核对航班号、日期${
+            needDep ? '和出发机场' : ''
+          }`,
+        );
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '查询失败');
+    } finally {
+      setLoading(false);
+      // 查询消耗了 API 额度，同步到首页/设置页的额度显示
+      void syncQuota();
+    }
+  }
+
+  async function onAdd(flight: Flight) {
+    const result = await addTrip(flight, depIata);
+    if (!result.ok) {
+      setError(result.message ?? '添加失败');
+      return;
+    }
+    setError(null);
+    setResults([]);
+    setFlightNo('');
+    setAdded(`${flight.flightIata} 已加入行程`);
+  }
+
+  /** 手动补录：不查接口，直接用机场库构造快照加入行程 */
+  async function onAddManual() {
+    setError(null);
+    setAdded(null);
+    const code = normalizeFlightNumber(flightNo);
+    if (!code) {
+      setError('请输入 IATA 航班号，例如 CA1831');
+      return;
+    }
+    const dep = normalizeAirportCode(depIata);
+    const arr = normalizeAirportCode(arrIata);
+    if (!dep || !arr) {
+      setError('请填写出发与到达机场三字码，例如 SHA / PEK');
+      return;
+    }
+    if (dep === arr) {
+      setError('出发与到达机场不能相同');
+      return;
+    }
+    const unknown = [dep, arr].filter((c) => !hasAirportCoords(c));
+    if (unknown.length > 0) {
+      setError(`机场库未收录 ${unknown.join('、')}，无法计算航程`);
+      return;
+    }
+    const clockOk = (v: string) => v.trim() === '' || /^\d{1,2}:\d{2}$/.test(v.trim());
+    if (!clockOk(depTime) || !clockOk(arrTime)) {
+      setError('起降时间格式如 09:15，也可以留空');
+      return;
+    }
+    const flight = buildManualFlight({
+      flightIata: code,
+      date,
+      depIata: dep,
+      arrIata: arr,
+      depTime,
+      arrTime,
+    });
+    const result = await addTrip(flight, dep);
+    if (!result.ok) {
+      setError(result.message ?? '添加失败');
+      return;
+    }
+    setFlightNo('');
+    setAdded(`${code} 已加入足迹`);
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScreenHeader
+          eyebrow="ADD FLIGHT"
+          title="添加航班"
+          subtitle={
+            mode === 'manual'
+              ? '手动补录过往航班，直接计入足迹'
+              : demo
+                ? '演示模式下会生成一条模拟航班'
+                : '输入航班号和出发日期，查询后加入行程'
+          }
+          padded={false}
+        />
+
+        <View style={styles.modeRow}>
+          {MODES.map((item) => (
+            <Pressable
+              key={item.value}
+              onPress={() => {
+                setMode(item.value);
+                setError(null);
+                setAdded(null);
+                setResults([]);
+              }}
+              style={[styles.modeChip, mode === item.value ? styles.modeChipActive : null]}
+            >
+              <Text style={[styles.modeText, mode === item.value ? styles.modeTextActive : null]}>
+                {item.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.label}>航班号</Text>
+        <TextInput
+          value={flightNo}
+          onChangeText={setFlightNo}
+          placeholder="例如 CA1831"
+          placeholderTextColor={colors.textFaint}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={() => void (mode === 'manual' ? onAddManual() : onSearch())}
+          style={styles.input}
+        />
+
+        <Text style={styles.label}>出发日期</Text>
+        {mode === 'search' ? (
+          <View style={styles.chips}>
+            {PRESETS.map((preset) => {
+              const value = addDays(today, preset.offset);
+              return (
+                <Pressable
+                  key={preset.label}
+                  onPress={() => setDate(value)}
+                  style={[styles.chip, date === value ? styles.chipActive : null]}
+                >
+                  <Text style={[styles.chipText, date === value ? styles.chipTextActive : null]}>
+                    {preset.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+        <View style={styles.stepper}>
+          <Pressable
+            onPress={() => setDate(addDays(date, -1))}
+            disabled={mode === 'search' && delta <= -1}
+            style={[styles.stepBtn, mode === 'search' && delta <= -1 ? styles.stepDisabled : null]}
+          >
+            <Text style={styles.stepText}>‹ 前一天</Text>
+          </Pressable>
+          <Text style={styles.dateText}>{formatDateLabel(date)}</Text>
+          <Pressable onPress={() => setDate(addDays(date, 1))} style={styles.stepBtn}>
+            <Text style={styles.stepText}>后一天 ›</Text>
+          </Pressable>
+        </View>
+
+        {mode === 'manual' ? (
+          <>
+            <View style={styles.row}>
+              <View style={styles.col}>
+                <Text style={styles.label}>出发机场三字码</Text>
+                <TextInput
+                  value={depIata}
+                  onChangeText={setDepIata}
+                  placeholder="例如 SHA"
+                  placeholderTextColor={colors.textFaint}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={3}
+                  style={styles.input}
+                />
+              </View>
+              <View style={styles.col}>
+                <Text style={styles.label}>到达机场三字码</Text>
+                <TextInput
+                  value={arrIata}
+                  onChangeText={setArrIata}
+                  placeholder="例如 PEK"
+                  placeholderTextColor={colors.textFaint}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={3}
+                  style={styles.input}
+                />
+              </View>
+            </View>
+
+            <View style={styles.row}>
+              <View style={styles.col}>
+                <Text style={styles.label}>起飞时间（可选）</Text>
+                <TextInput
+                  value={depTime}
+                  onChangeText={setDepTime}
+                  placeholder="09:15"
+                  placeholderTextColor={colors.textFaint}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  style={styles.input}
+                />
+              </View>
+              <View style={styles.col}>
+                <Text style={styles.label}>落地时间（可选）</Text>
+                <TextInput
+                  value={arrTime}
+                  onChangeText={setArrTime}
+                  placeholder="11:30"
+                  placeholderTextColor={colors.textFaint}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  style={styles.input}
+                />
+              </View>
+            </View>
+
+            <Text style={styles.hint}>
+              {manualKm != null
+                ? `这段航程约 ${manualKm.toLocaleString('en-US')} 公里，会直接计入足迹；填写起降时间才会统计飞行时长。`
+                : '手动录入不查接口，可补录任意过去日期的航班；请填写机场库收录的三字码。'}
+            </Text>
+          </>
+        ) : needDep ? (
+          <>
+            <Text style={styles.label}>出发机场三字码</Text>
+            <TextInput
+              value={depIata}
+              onChangeText={setDepIata}
+              placeholder="例如 SHA"
+              placeholderTextColor={colors.textFaint}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={3}
+              style={styles.input}
+            />
+            <Text style={styles.hint}>查询两天以后的航班，需要知道出发机场才能查到计划。</Text>
+          </>
+        ) : null}
+
+        {mode === 'manual' ? (
+          <Pressable onPress={() => void onAddManual()} style={styles.primary}>
+            <Text style={styles.primaryText}>加入足迹</Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => void onSearch()}
+            disabled={loading}
+            style={[styles.primary, loading ? styles.primaryBusy : null]}
+          >
+            {loading ? (
+              <ActivityIndicator color={colors.bgDeep} />
+            ) : (
+              <Text style={styles.primaryText}>查询航班</Text>
+            )}
+          </Pressable>
+        )}
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        {added ? (
+          <View style={styles.addedBox}>
+            <Text style={styles.addedText}>{added}</Text>
+            <Pressable onPress={() => router.push('/')}>
+              <Text style={styles.link}>查看行程 ›</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {results.map((flight) => (
+          <View key={`${flight.flightIata}-${flight.date}-${flight.arr.iata}`} style={styles.result}>
+            <FlightCard trip={previewTrip(flight)} now={resultTime} />
+            <Pressable onPress={() => void onAdd(flight)} style={styles.addBtn}>
+              <Text style={styles.addBtnText}>加入行程</Text>
+            </Pressable>
+          </View>
+        ))}
+
+        {mode === 'search' && !demo ? (
+          <Text style={styles.hint}>
+            免费版每月 100 次请求：今天和明天的航班走实时接口；更远的日期走未来计划接口；历史航班需要付费套餐，可切到「手动录入」补录。
+          </Text>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
+  modeRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
+  modeChip: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modeChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  modeText: { color: colors.textDim, fontSize: 14, fontWeight: '700' },
+  modeTextActive: { color: colors.bgDeep },
+  row: { flexDirection: 'row', gap: 10 },
+  col: { flex: 1 },
+  label: { color: colors.textDim, fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  input: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+    marginBottom: 16,
+  },
+  chips: { flexDirection: 'row', gap: 8, marginBottom: 10 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipText: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  chipTextActive: { color: colors.bgDeep },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  stepBtn: { paddingVertical: 8, paddingHorizontal: 4 },
+  stepDisabled: { opacity: 0.35 },
+  stepText: { color: colors.info, fontSize: 14, fontWeight: '600' },
+  dateText: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  primary: {
+    backgroundColor: colors.accent,
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  primaryBusy: { opacity: 0.8 },
+  primaryText: { color: colors.bgDeep, fontSize: 16, fontWeight: '800' },
+  error: { color: colors.bad, fontSize: 13, marginTop: 12, lineHeight: 18 },
+  addedBox: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: `${colors.ok}1F`,
+    borderWidth: 1,
+    borderColor: `${colors.ok}66`,
+  },
+  addedText: { color: colors.ok, fontSize: 14, fontWeight: '700' },
+  link: { color: colors.info, fontSize: 14, fontWeight: '700' },
+  result: { marginTop: 16 },
+  addBtn: {
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  addBtnText: { color: colors.accent, fontSize: 15, fontWeight: '800' },
+  hint: { color: colors.textFaint, fontSize: 12, lineHeight: 18, marginTop: 10 },
+});
