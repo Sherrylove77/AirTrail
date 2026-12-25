@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AirlineBadge } from '../AirlineBadge';
+import { BrandMark, RouteArc } from '../Brand';
 import { Section } from '../Section';
 import { Barcode } from '../TravelDocs';
 import { endClock } from '../../services/flightModel';
@@ -85,8 +86,11 @@ export function BoardingPass({
 
         <View style={styles.bpRoute}>
           <Text style={styles.bpCode}>{f.dep.iata}</Text>
-          <Ionicons name="airplane" size={20} color={colors.accent} />
+          <View style={styles.bpArc}>
+            <RouteArc width={104} height={34} />
+          </View>
           <Text style={styles.bpCode}>{f.arr.iata}</Text>
+          <BrandMark size={30} />
         </View>
         <Text style={styles.bpCities} numberOfLines={1}>
           {f.dep.city ?? f.dep.name ?? ''} → {f.arr.city ?? f.arr.name ?? ''}
@@ -131,7 +135,7 @@ export function BoardingPass({
               # {pnrFor(trip)}
             </Text>
           </View>
-          <Barcode value={pnrFor(trip)} height={38} color={colors.textDim} />
+          <Barcode value={pnrFor(trip)} height={38} color={colors.paper} />
         </View>
       </View>
 
@@ -186,7 +190,7 @@ const styles = StyleSheet.create({
   },
   bpShareText: { color: colors.accent, fontSize: 12, fontWeight: '700' },
   bpCard: {
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.paper,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -204,13 +208,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceHi,
   },
-  bpTagText: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  bpTagText: { color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
   bpRoute: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 },
-  bpCode: { color: colors.text, fontSize: 38, fontWeight: '800', letterSpacing: 1 },
+  bpCode: { color: colors.text, fontSize: 38, fontWeight: '800', letterSpacing: 3, fontVariant: ['tabular-nums'] },
+  bpArc: { flex: 1, alignItems: 'center' },
   bpCities: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   bpTimes: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, gap: 12 },
   bpTimesLeft: { flex: 1 },
-  bpTime: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 0.5, marginTop: 2 },
+  bpTime: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 1, marginTop: 2, fontVariant: ['tabular-nums'] },
   bpAircraft: {
     maxWidth: 150,
     backgroundColor: colors.surfaceHi,
@@ -236,7 +241,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 6,
     borderTopWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.border,
+    borderColor: colors.gold,
   },
   bpStub: {
     flexDirection: 'row',
@@ -249,8 +254,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   bpStubText: { flex: 1 },
-  bpName: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: 1 },
-  bpPnr: { color: colors.textDim, fontSize: 11, fontWeight: '600', marginTop: 3, letterSpacing: 1 },
+  bpName: { color: colors.paper, fontSize: 15, fontWeight: '800', letterSpacing: 1 },
+  bpPnr: { color: colors.gold, fontSize: 11, fontWeight: '600', marginTop: 3, letterSpacing: 1 },
   bpEditRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
   bpEditLabel: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
   bpChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flex: 1 },
@@ -262,9 +267,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  bpChipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  bpChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   bpChipText: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
-  bpChipTextActive: { color: colors.bgDeep },
+  bpChipTextActive: { color: colors.paper },
   bpSeatInput: {
     marginTop: 10,
     backgroundColor: colors.surfaceAlt,

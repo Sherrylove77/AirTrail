@@ -3,6 +3,7 @@ import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BrandMark } from '../../components/Brand';
 import { EncryptedBackupSection } from '../../components/EncryptedBackup';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Chips, Section } from '../../components/Section';
@@ -211,6 +212,16 @@ export default function SettingsScreen() {
           {updateMessage ? <Text style={styles.ok}>{updateMessage}</Text> : null}
         </Section>
 
+        <Section title="关于" accent={colors.gold}>
+          <View style={styles.aboutRow}>
+            <BrandMark size={44} />
+            <View>
+              <Text style={styles.aboutName}>AirTrail 云迹</Text>
+              <Text style={styles.aboutSlogan}>让每一次飞行都有迹可循</Text>
+            </View>
+          </View>
+        </Section>
+
         <Section title="数据来源" accent={colors.textFaint}>
           <Text style={styles.note}>航班状态与计划：aviationstack</Text>
           <Text style={styles.note}>实时位置：adsb.lol、OpenSky Network</Text>
@@ -256,11 +267,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: colors.gold,
   },
   buttonDisabled: { opacity: 0.4 },
   buttonText: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   link: { color: colors.info, fontSize: 14, fontWeight: '700' },
   ok: { color: colors.ok, fontSize: 13, marginTop: 8 },
   note: { color: colors.textFaint, fontSize: 12, lineHeight: 18, marginTop: 8 },
+  aboutRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  aboutName: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: 1 },
+  aboutSlogan: { color: colors.textDim, fontSize: 13, marginTop: 3, letterSpacing: 1 },
 });

@@ -13,6 +13,7 @@ import { formatDuration } from '../services/time';
 import { colors, radius, shadow, toneColor } from '../theme';
 import type { Trip } from '../types';
 import { AirlineBadge } from './AirlineBadge';
+import { RouteArc } from './Brand';
 import { Gradient } from './Gradient';
 import { ProgressBar } from './ProgressBar';
 import { StatusPill } from './StatusPill';
@@ -99,12 +100,7 @@ export function FlightCard({
         </View>
         <View style={styles.mid}>
           <Text style={styles.duration}>{formatDuration(f.durationMin)}</Text>
-          <View style={styles.midTrack}>
-            <View style={styles.midLine} />
-            <View style={styles.midPlane}>
-              <Ionicons name="airplane" size={12} color={colors.textFaint} />
-            </View>
-          </View>
+          <RouteArc width={96} height={30} progress={airborne ? progress : null} />
         </View>
         <View style={[styles.end, styles.endRight]}>
           <Text
@@ -169,9 +165,9 @@ const styles = StyleSheet.create({
   route: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 16 },
   end: { flex: 1 },
   endRight: { alignItems: 'flex-end' },
-  code: { color: colors.text, fontSize: 36, fontWeight: '800', letterSpacing: 1.5, lineHeight: 42 },
+  code: { color: colors.text, fontSize: 36, fontWeight: '800', letterSpacing: 2.5, lineHeight: 42, fontVariant: ['tabular-nums'] },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  time: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  time: { color: colors.text, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
   late: { color: colors.warn },
   planned: { color: colors.textFaint, fontSize: 13, textDecorationLine: 'line-through' },
   mid: { width: 96, alignItems: 'center', paddingBottom: 6, gap: 6 },

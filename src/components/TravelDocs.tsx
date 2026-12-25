@@ -93,8 +93,8 @@ const styles = StyleSheet.create({
     marginRight: -8,
   },
   flagText: { fontSize: 15 },
-  flagMore: { backgroundColor: colors.accent },
-  flagMoreText: { color: colors.bgDeep, fontSize: 11, fontWeight: '800' },
+  flagMore: { backgroundColor: colors.primary },
+  flagMoreText: { color: colors.paper, fontSize: 11, fontWeight: '800' },
   mrz: {
     backgroundColor: colors.bgDeep,
     borderRadius: radius.sm,
@@ -102,6 +102,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     gap: 2,
   },
-  mrzText: { color: colors.textDim, fontSize: 10, fontFamily: MONO, letterSpacing: 0.5 },
+  mrzText: { color: colors.cloud, fontSize: 10, fontFamily: MONO, letterSpacing: 0.5 },
   barcode: { flexDirection: 'row', alignItems: 'flex-end' },
 });

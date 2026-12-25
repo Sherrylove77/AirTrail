@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, toneColor, type Tone } from '../theme';
+import { colors, radius, shadow, toneColor, type Tone } from '../theme';
+import { BrandMark } from './Brand';
 
 export function Section({
   title,
@@ -57,6 +58,7 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.empty}>
+      <BrandMark size={54} />
       <Text style={styles.emptyTitle}>{title}</Text>
       {subtitle ? <Text style={styles.emptySub}>{subtitle}</Text> : null}
       {action}
@@ -102,6 +104,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: 16,
     marginBottom: 14,
+    ...shadow.card,
   },
   header: {
     flexDirection: 'row',
@@ -111,7 +114,7 @@ const styles = StyleSheet.create({
   },
   accentBar: { width: 3, height: 13, borderRadius: 2 },
   spacer: { flex: 1 },
-  title: { color: colors.textDim, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 },
+  title: { color: colors.textDim, fontSize: 13, fontWeight: '700', letterSpacing: 1 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -133,7 +136,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
-  chipTextActive: { color: colors.bgDeep },
+  chipTextActive: { color: colors.paper },
 });

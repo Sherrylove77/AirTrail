@@ -39,14 +39,14 @@ function Stamp({ text, tone }: { text: string; tone: string }) {
 function PassportCard({ doc }: { doc: PassportDoc }) {
   return (
     <LinearGradient
-      colors={['#17493A', '#0C2B22']}
+      colors={['#14503D', '#0E3B2E']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.passport}
     >
       <View style={styles.passportTop}>
         <Text style={styles.passportFlag}>{flagEmoji(doc.country)}</Text>
-        <Ionicons name="globe-outline" size={20} color="#E8C87A" />
+        <Ionicons name="globe-outline" size={20} color={colors.gold} />
       </View>
       <Text style={styles.passportCountry} numberOfLines={1}>
         {countryName(doc.country) || doc.country}
@@ -137,7 +137,7 @@ function VisaCard({ doc }: { doc: VisaDoc }) {
         </View>
       </View>
       <View style={styles.visaStampWrap}>
-        <Stamp text={doc.kind === 'stamp' ? 'ENTRY' : 'VISA REF'} tone="#1D5B8E" />
+        <Stamp text={doc.kind === 'stamp' ? 'ENTRY' : 'VISA REF'} tone={colors.accentTeal} />
       </View>
     </View>
   );
@@ -319,12 +319,12 @@ const styles = StyleSheet.create({
   error: { color: colors.bad, fontSize: 12, marginTop: 10 },
   saveBtn: {
     marginTop: 16,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
     borderRadius: radius.md,
     paddingVertical: 13,
     alignItems: 'center',
   },
-  saveBtnText: { color: colors.bgDeep, fontSize: 15, fontWeight: '800' },
+  saveBtnText: { color: colors.paper, fontSize: 15, fontWeight: '800' },
   cardWrap: { marginBottom: 16 },
   visaWrap: { marginBottom: 16 },
   deleteBtn: {
@@ -352,20 +352,20 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#2A6B52',
+    borderColor: colors.cloud,
     overflow: 'hidden',
   },
   passportTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   passportFlag: { fontSize: 26 },
-  passportCountry: { color: '#F0E4C4', fontSize: 17, fontWeight: '700', marginTop: 14 },
+  passportCountry: { color: colors.paper, fontSize: 17, fontWeight: '700', marginTop: 14 },
   passportWord: {
-    color: '#E8C87A',
+    color: colors.gold,
     fontSize: 30,
     fontWeight: '800',
     letterSpacing: 4,
     marginTop: 6,
   },
-  passportMeta: { color: '#9FC0AE', fontSize: 12, marginTop: 6 },
+  passportMeta: { color: colors.cloud, fontSize: 12, marginTop: 6 },
   passportFoot: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -373,42 +373,42 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   passportFootRight: { alignItems: 'flex-end' },
-  passportFootLabel: { color: '#8FB3A2', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  passportFootValue: { color: '#F0E4C4', fontSize: 14, fontWeight: '700', marginTop: 3 },
+  passportFootLabel: { color: colors.cloud, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  passportFootValue: { color: colors.paper, fontSize: 14, fontWeight: '700', marginTop: 3 },
   passportMrz: { marginTop: 12 },
   visa: {
     flexDirection: 'row',
-    backgroundColor: '#F3EDDD',
+    backgroundColor: colors.paper,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: '#DCCFB0',
+    borderColor: colors.border,
     overflow: 'hidden',
   },
-  visaStripe: { width: 14, backgroundColor: '#C9A227' },
+  visaStripe: { width: 14, backgroundColor: colors.gold },
   visaBody: { flex: 1, padding: 14 },
   visaHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   visaFlag: { fontSize: 20 },
-  visaCountry: { color: '#1F2A38', fontSize: 16, fontWeight: '800', flex: 1 },
-  visaKind: { color: '#8A7A4E', fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  visaCountry: { color: colors.text, fontSize: 16, fontWeight: '800', flex: 1 },
+  visaKind: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
   visaGrid: { flexDirection: 'row', gap: 12, marginTop: 12 },
   visaField: { flex: 1 },
-  visaLabel: { color: '#8A7A4E', fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
-  visaValue: { color: '#1F2A38', fontSize: 14, fontWeight: '700', marginTop: 3 },
-  visaNote: { color: '#4A5568', fontSize: 12, marginTop: 10 },
+  visaLabel: { color: colors.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
+  visaValue: { color: colors.text, fontSize: 14, fontWeight: '700', marginTop: 3 },
+  visaNote: { color: colors.textDim, fontSize: 12, marginTop: 10 },
   visaMrz: {
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#DCCFB0',
+    borderTopColor: colors.border,
     gap: 2,
   },
-  visaMrzText: { color: '#5B6472', fontSize: 10, letterSpacing: 0.6, fontFamily: 'monospace' },
+  visaMrzText: { color: colors.textDim, fontSize: 10, letterSpacing: 0.6, fontFamily: 'monospace' },
   visaStampWrap: { paddingRight: 12, paddingTop: 14 },
   stamp: {
     width: 66,
     height: 66,
     borderRadius: 33,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',

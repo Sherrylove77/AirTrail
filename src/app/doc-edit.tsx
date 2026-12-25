@@ -342,10 +342,10 @@ const styles = StyleSheet.create({
   error: { color: colors.bad, fontSize: 12, marginTop: 10 },
   saveBtn: {
     marginTop: 16,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
     borderRadius: radius.md,
     paddingVertical: 14,
     alignItems: 'center',
   },
-  saveBtnText: { color: colors.bgDeep, fontSize: 15, fontWeight: '800' },
+  saveBtnText: { color: colors.paper, fontSize: 15, fontWeight: '800' },
 });

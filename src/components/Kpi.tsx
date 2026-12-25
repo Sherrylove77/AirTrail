@@ -141,9 +141,9 @@ const styles = StyleSheet.create({
   label: { color: colors.textDim, fontSize: 12, marginTop: 3, lineHeight: 17 },
   hint: { color: colors.textFaint, fontSize: 11, marginTop: 2, lineHeight: 15 },
   /** 深墨绿渐变卡上的浅色文字 */
-  valueOnDark: { color: '#FFFFFF' },
+  valueOnDark: { color: colors.paper },
   labelOnDark: { color: 'rgba(255,255,255,0.78)' },
-  hintOnDark: { color: '#E3C98A' },
+  hintOnDark: { color: colors.gold },
   row: { flexDirection: 'row', gap: 10, marginBottom: 10 },
   rank: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   rankNo: {

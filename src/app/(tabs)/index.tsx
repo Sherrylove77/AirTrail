@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { RouteArc } from '../../components/Brand';
 import { FlightCard } from '../../components/FlightCard';
 import { Gradient } from '../../components/Gradient';
 import { Kpi, KpiRow } from '../../components/Kpi';
@@ -126,7 +127,13 @@ function NextFlightCard({
             <Text style={styles.heroDur} numberOfLines={1}>
               {f.dep.city ?? ''}
             </Text>
-            <Ionicons name="airplane" size={18} color="rgba(255,255,255,0.85)" />
+            <RouteArc
+              width={92}
+              height={30}
+              progress={progress != null && progress > 0 && progress < 1 ? progress : null}
+              trackColor="rgba(245,239,227,0.45)"
+              dotColor={colors.paper}
+            />
             <Text style={styles.heroDur} numberOfLines={1}>
               {f.arr.city ?? ''}
             </Text>
@@ -198,7 +205,7 @@ export default function TripsScreen() {
         subtitle={subtitle}
         right={
           <Pressable onPress={() => router.push('/add')} style={styles.headerBtn}>
-            <Ionicons name="add" size={22} color={colors.bgDeep} />
+            <Ionicons name="add" size={22} color={colors.paper} />
           </Pressable>
         }
       />
@@ -321,7 +328,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -365,9 +372,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
   },
-  actionText: { color: colors.bgDeep, fontSize: 14, fontWeight: '800' },
+  actionText: { color: colors.paper, fontSize: 14, fontWeight: '800' },
   hero: {
     borderRadius: radius.lg,
     padding: 16,
@@ -378,7 +385,7 @@ const styles = StyleSheet.create({
   heroPressed: { opacity: 0.92 },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   heroEyebrow: {
-    color: '#E3C98A',
+    color: colors.gold,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 2,
@@ -400,7 +407,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 14,
   },
-  heroCode: { color: '#fff', fontSize: 34, fontWeight: '800', letterSpacing: 1, lineHeight: 40 },
+  heroCode: { color: colors.paper, fontSize: 34, fontWeight: '800', letterSpacing: 2.5, lineHeight: 40, fontVariant: ['tabular-nums'] },
   heroTime: { color: 'rgba(255,255,255,0.92)', fontSize: 16, fontWeight: '700', marginTop: 2 },
   heroEnd: { alignItems: 'flex-end' },
   heroMid: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 8 },
@@ -413,6 +420,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
     overflow: 'hidden',
   },
-  heroFill: { height: 4, borderRadius: 2, backgroundColor: '#fff' },
+  heroFill: { height: 4, borderRadius: 2, backgroundColor: colors.gold },
   heroHint: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 10 },
 });

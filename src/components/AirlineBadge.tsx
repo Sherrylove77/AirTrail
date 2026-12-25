@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
   logoBadge: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: `${colors.accent}44`,
+    borderColor: `${colors.gold}88`,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
   badge: {
     backgroundColor: colors.surfaceHi,
     borderWidth: 1,
-    borderColor: `${colors.accent}44`,
+    borderColor: `${colors.gold}88`,
     alignItems: 'center',
     justifyContent: 'center',
   },

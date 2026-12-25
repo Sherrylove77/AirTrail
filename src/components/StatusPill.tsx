@@ -10,7 +10,7 @@ export function StatusPill({ info, size = 'md' }: { info: StatusInfo; size?: 'sm
       style={[
         styles.pill,
         small ? styles.pillSm : null,
-        { backgroundColor: `${color}1F`, borderColor: `${color}66` },
+        { backgroundColor: `${color}14`, borderColor: color },
       ]}
     >
       <View style={[styles.dot, { backgroundColor: color }]} />
@@ -29,7 +29,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.pill,
-    borderWidth: 1,
+    borderWidth: 1.2,
+    borderStyle: 'dashed',
     flexShrink: 0,
   },
   pillSm: { paddingHorizontal: 8, paddingVertical: 3 },

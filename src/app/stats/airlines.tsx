@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgDeep,
     alignItems: 'center',
   },
-  codeText: { color: '#E3C98A', fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
+  codeText: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
   rowTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
   count: { color: colors.accent, fontSize: 14, fontWeight: '800' },
   flightRow: {

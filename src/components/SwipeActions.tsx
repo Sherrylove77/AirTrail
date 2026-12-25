@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   action: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  edit: { backgroundColor: colors.accent },
+  edit: { backgroundColor: colors.primary },
   delete: { backgroundColor: colors.bad },
   actionText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 });

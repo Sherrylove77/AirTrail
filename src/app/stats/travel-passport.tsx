@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BrandMark } from '../../components/Brand';
 import { Chips, EmptyState, Section } from '../../components/Section';
 import { FlagRow, MrzStrip } from '../../components/TravelDocs';
 import { countryName, flagEmoji, getAirport } from '../../services/airports';
@@ -12,7 +12,7 @@ import { colors, radius, shadow } from '../../theme';
 
 type YearFilter = 'all' | number;
 
-const STAMP_COLORS = ['#B3543F', '#2E6E8E', '#5B7A3A', '#7A4E8E', '#A67C2E', '#3A7A74'];
+const STAMP_COLORS = [colors.primary, colors.accent, colors.accentTeal, colors.accentCoral, colors.accentViolet, colors.cloud];
 
 function fmt(n: number): string {
   return n.toLocaleString('en-US');
@@ -87,7 +87,7 @@ export default function TravelPassportScreen() {
             </Text>
           </View>
           <View style={styles.seal}>
-            <Ionicons name="airplane" size={20} color={colors.accent} />
+            <BrandMark size={30} />
           </View>
         </View>
         <FlagRow countries={fp.countries.map((c) => c.code)} itemStyle={styles.flagOnDark} />
@@ -185,22 +185,23 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { width: '100%', maxWidth: 860, alignSelf: 'center', padding: 16, gap: 16, paddingBottom: 32 },
   cover: {
-    backgroundColor: '#0E3327',
+    backgroundColor: colors.primary,
     borderRadius: radius.lg,
     padding: 18,
     gap: 12,
     ...shadow,
   },
   coverHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  coverEyebrow: { color: colors.accent, fontSize: 11, letterSpacing: 2, fontWeight: '700' },
-  coverTitle: { color: '#FFFFFF', fontSize: 30, fontWeight: '800', marginTop: 4 },
+  coverEyebrow: { color: colors.gold, fontSize: 11, letterSpacing: 2, fontWeight: '700' },
+  coverTitle: { color: colors.paper, fontSize: 30, fontWeight: '800', marginTop: 4 },
   coverSub: { color: 'rgba(255,255,255,0.75)', fontSize: 13, marginTop: 4 },
   seal: {
     width: 44,
     height: 44,
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: colors.accent,
+    borderColor: colors.gold,
+    borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -208,22 +209,25 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.25)', borderStyle: 'dashed' },
   kpiRow: { flexDirection: 'row', gap: 12 },
   kpi: { flex: 1 },
-  kpiValue: { color: '#FFFFFF', fontSize: 26, fontWeight: '800' },
+  kpiValue: { color: colors.paper, fontSize: 26, fontWeight: '800' },
   kpiLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 11, marginTop: 2 },
-  coverNote: { color: colors.accent, fontSize: 13, fontWeight: '600' },
+  coverNote: { color: colors.gold, fontSize: 13, fontWeight: '600' },
   highlight: { color: colors.text, fontSize: 14, lineHeight: 21, marginBottom: 6 },
   stampGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   stamp: {
-    borderWidth: 2,
-    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderRadius: 54,
     borderStyle: 'dashed',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    minWidth: 148,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    minWidth: 156,
+    minHeight: 108,
     flexGrow: 1,
-    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.paper,
   },
-  stampRoute: { fontSize: 16, fontWeight: '800', letterSpacing: 1 },
-  stampMeta: { fontSize: 12, marginTop: 3, fontWeight: '600' },
+  stampRoute: { fontSize: 16, fontWeight: '800', letterSpacing: 2, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  stampMeta: { fontSize: 12, marginTop: 3, fontWeight: '600', textAlign: 'center', fontVariant: ['tabular-nums'] },
   hint: { color: colors.textDim, fontSize: 12, marginTop: 10 },
 });

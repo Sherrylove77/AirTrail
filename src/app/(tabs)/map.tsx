@@ -96,9 +96,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
   },
-  actionText: { color: colors.bgDeep, fontSize: 14, fontWeight: '800' },
+  actionText: { color: colors.paper, fontSize: 14, fontWeight: '800' },
   list: { width: '100%', maxWidth: 860, alignSelf: 'center', flex: 1 },
   listContent: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 10 },
   row: {

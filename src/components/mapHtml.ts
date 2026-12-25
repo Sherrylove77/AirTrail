@@ -22,7 +22,7 @@ const TILE_LABELS =
   'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
 
 const PLANE_SVG =
-  '<svg viewBox="0 0 24 24" width="30" height="30"><path fill="#C08A2E" stroke="#FFFFFF" stroke-width="1" d="M12 1.5c.9 0 1.6 1 1.6 2.2v6.1l8 4.7v2.2l-8-2.4v4.9l2.5 1.8v1.9L12 21.4l-4.1 1.5V21l2.5-1.8v-4.9l-8 2.4v-2.2l8-4.7V3.7c0-1.2.7-2.2 1.6-2.2z"/></svg>';
+  '<svg viewBox="0 0 24 24" width="30" height="30"><path fill="#C9A45C" stroke="#FFFFFF" stroke-width="1" d="M12 1.5c.9 0 1.6 1 1.6 2.2v6.1l8 4.7v2.2l-8-2.4v4.9l2.5 1.8v1.9L12 21.4l-4.1 1.5V21l2.5-1.8v-4.9l-8 2.4v-2.2l8-4.7V3.7c0-1.2.7-2.2 1.6-2.2z"/></svg>';
 
 /** 生成自包含的 Leaflet 地图页面（WebView / iframe 共用） */
 export function buildMapHtml(flights: MapFlight[]): string {
@@ -33,12 +33,12 @@ export function buildMapHtml(flights: MapFlight[]): string {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <style>
-html,body,#m{margin:0;height:100%;background:#F5F2EA;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
-#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5E6B62;font-size:13px;padding:16px;text-align:center}
-.leaflet-container{background:#F5F2EA}
-.leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#8B968C!important;font-size:9px!important}
-.leaflet-control-attribution a{color:#5E6B62!important}
-.ap-label{color:#122019;font-size:11px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px #FFFFFF,0 0 4px #FFFFFF;white-space:nowrap;text-align:center}
+html,body,#m{margin:0;height:100%;background:#F5EFE3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#55665C;font-size:13px;padding:16px;text-align:center}
+.leaflet-container{background:#F5EFE3}
+.leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#7E8B80!important;font-size:9px!important}
+.leaflet-control-attribution a{color:#55665C!important}
+.ap-label{color:#102E24;font-size:11px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px #FFFFFF,0 0 4px #FFFFFF;white-space:nowrap;text-align:center}
 .plane-wrap{filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
 </style>
 </head>
@@ -113,19 +113,19 @@ function init() {
 
     if (f.progress != null && f.progress > 0) {
       var cut = Math.max(2, Math.round(f.progress * (ll.length - 1)) + 1);
-      L.polyline(ll.slice(0, cut), { color: '#C08A2E', weight: 3, opacity: 0.95 }).addTo(map);
+      L.polyline(ll.slice(0, cut), { color: '#C9A45C', weight: 3, opacity: 0.95 }).addTo(map);
     }
-    L.polyline(ll, { color: '#8B968C', weight: 2, opacity: 0.75, dashArray: '5 7' }).addTo(map);
+    L.polyline(ll, { color: '#7FA8A0', weight: 2, opacity: 0.75, dashArray: '5 7' }).addTo(map);
 
     if (f.trace && f.trace.length > 1) {
       L.polyline(f.trace.map(function (p) { return [p.lat, p.lng]; }), {
-        color: '#D9714B', weight: 3, opacity: 0.9,
+        color: '#B4653F', weight: 3, opacity: 0.9,
       }).addTo(map);
     }
 
     [[f.dep, '出发'], [f.arr, '到达']].forEach(function (pair) {
       var ap = pair[0];
-      L.circleMarker([ap.lat, ap.lng], { radius: 5, color: '#FFFFFF', weight: 2, fillColor: '#122019', fillOpacity: 1 }).addTo(map);
+      L.circleMarker([ap.lat, ap.lng], { radius: 5, color: '#FFFFFF', weight: 2, fillColor: '#0E3B2E', fillOpacity: 1 }).addTo(map);
       L.marker([ap.lat, ap.lng], {
         interactive: false,
         icon: L.divIcon({ className: 'ap-label', html: ap.iata, iconSize: [44, 16], iconAnchor: [22, -8] }),
@@ -189,13 +189,13 @@ export function buildFootprintHtml(data: FootprintData): string {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <style>
-html,body,#m{margin:0;height:100%;background:#0C2B22;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+html,body,#m{margin:0;height:100%;background:#0E3B2E;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
 #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:13px;padding:16px;text-align:center}
-.leaflet-container{background:#0C2B22}
+.leaflet-container{background:#0E3B2E}
 .leaflet-control-attribution{background:rgba(12,43,34,.72)!important;color:rgba(255,255,255,.55)!important;font-size:9px!important}
 .leaflet-control-attribution a{color:rgba(255,255,255,.55)!important}
-.fp-label{color:#FFFFFF;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 0 5px #0C2B22,0 0 5px #0C2B22;white-space:nowrap;text-align:center}
-.fp-label small{display:block;font-weight:600;color:#E8B65A;font-size:9px}
+.fp-label{color:#FFFFFF;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 0 5px #0E3B2E,0 0 5px #0E3B2E;white-space:nowrap;text-align:center}
+.fp-label small{display:block;font-weight:600;color:#C9A45C;font-size:9px}
 </style>
 </head>
 <body>
@@ -259,12 +259,12 @@ function init() {
   DATA.routes.forEach(function (r) {
     var path = greatCircle(r.from, r.to, 80);
     var ll = path.map(function (p) { return [p[0], p[1]]; });
-    L.polyline(ll, { color: '#E8B65A', weight: 2, opacity: 0.85 }).addTo(map);
+    L.polyline(ll, { color: '#C9A45C', weight: 2, opacity: 0.85 }).addTo(map);
   });
   DATA.airports.forEach(function (ap) {
     var r = 4 + Math.min(8, (ap.visits - 1) * 1.6);
     L.circleMarker([ap.lat, ap.lng], {
-      radius: r, color: '#0C2B22', weight: 2, fillColor: '#E8B65A', fillOpacity: 0.95,
+      radius: r, color: '#0E3B2E', weight: 2, fillColor: '#C9A45C', fillOpacity: 0.95,
     }).addTo(map);
     var label = ap.iata + (ap.visits > 1 ? '<small>×' + ap.visits + '</small>' : '');
     L.marker([ap.lat, ap.lng], {

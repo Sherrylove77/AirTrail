@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { AircraftImage } from '../../components/AircraftImage';
 import { AirlineBadge } from '../../components/AirlineBadge';
+import { RouteArc } from '../../components/Brand';
 import { BoardingPass } from '../../components/flight-detail/BoardingPass';
 import { buildRows, compass, group, REMINDER_OPTIONS } from '../../components/flight-detail/helpers';
 import { AirportBlock, Stat } from '../../components/flight-detail/parts';
@@ -254,7 +255,7 @@ export default function FlightDetailScreen() {
             </View>
             <View style={styles.mid}>
               <Text style={styles.duration}>{formatDuration(f.durationMin)}</Text>
-              <View style={styles.midLine} />
+              <RouteArc width={88} height={30} progress={progress != null && progress > 0 ? progress : null} />
               {total != null ? <Text style={styles.midKm}>{group(total)} km</Text> : null}
             </View>
             <View style={[styles.end, styles.endRight]}>
@@ -582,9 +583,9 @@ const styles = StyleSheet.create({
   route: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 10 },
   end: { flex: 1 },
   endRight: { alignItems: 'flex-end' },
-  code: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: 1 },
+  code: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: 2.5, fontVariant: ['tabular-nums'] },
   city: { color: colors.textDim, fontSize: 13, marginTop: 2 },
-  time: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: 6 },
+  time: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: 6, fontVariant: ['tabular-nums'] },
   mid: { width: 88, alignItems: 'center', paddingBottom: 8, gap: 5 },
   duration: { color: colors.textDim, fontSize: 12 },
   midLine: { width: '100%', height: 2, backgroundColor: colors.border, borderRadius: 1 },
@@ -637,9 +638,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
-  chipTextActive: { color: colors.bgDeep },
+  chipTextActive: { color: colors.paper },
   actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
   ghost: {
     flexDirection: 'row',
@@ -656,12 +657,12 @@ const styles = StyleSheet.create({
   ghostText: { color: colors.accent, fontSize: 15, fontWeight: '800' },
   primary: {
     flex: 1,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
     borderRadius: radius.md,
     paddingVertical: 14,
     alignItems: 'center',
   },
-  primaryText: { color: colors.bgDeep, fontSize: 15, fontWeight: '800' },
+  primaryText: { color: colors.paper, fontSize: 15, fontWeight: '800' },
   danger: {
     paddingHorizontal: 18,
     borderRadius: radius.md,

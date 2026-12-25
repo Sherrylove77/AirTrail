@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadow.card,
   },
-  heroLabel: { color: '#E3C98A', fontSize: 11, fontWeight: '800', letterSpacing: 2 },
+  heroLabel: { color: colors.gold, fontSize: 11, fontWeight: '800', letterSpacing: 2 },
   heroValue: { color: '#fff', fontSize: 40, fontWeight: '800', marginTop: 6 },
   heroUnit: { fontSize: 18, fontWeight: '700', color: 'rgba(255,255,255,0.75)' },
   heroDivider: {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
+import { BrandMark } from './Brand';
 
 /** 各页顶部的标题栏，统一字号与留白。 */
 export function ScreenHeader({
@@ -20,6 +21,7 @@ export function ScreenHeader({
   return (
     <View style={[styles.header, padded ? styles.padded : null]}>
       <View style={styles.row}>
+        <BrandMark size={36} />
         <View style={styles.left}>
           {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
           <Text style={styles.title}>{title}</Text>
@@ -43,6 +45,6 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginBottom: 4,
   },
-  title: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: 0.3 },
+  title: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: 0.8 },
   sub: { color: colors.textDim, fontSize: 13, marginTop: 4, lineHeight: 18 },
 });

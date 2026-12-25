@@ -40,7 +40,8 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
+        tabBarActiveTintColor: colors.primary,
+        tabBarActiveBackgroundColor: colors.surfaceAlt,
         tabBarInactiveTintColor: colors.textFaint,
         tabBarStyle: {
           position: 'absolute',
@@ -50,15 +51,15 @@ export default function TabsLayout() {
           height: BAR_HEIGHT,
           borderTopWidth: 0,
           borderWidth: 1,
-          borderColor: colors.borderSoft,
+          borderColor: colors.border,
           borderRadius: radius.xl,
-          backgroundColor: colors.surface,
+          backgroundColor: colors.paper,
           paddingTop: 10,
           paddingBottom: 10,
           paddingHorizontal: 6,
           ...shadow.card,
         },
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.3 },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
         // 为悬浮导航预留空间，避免内容被遮挡
         sceneStyle: {
           backgroundColor: colors.bg,

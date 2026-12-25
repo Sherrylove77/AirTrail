@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: colors.accent,
+    borderColor: colors.gold,
   },
   buttonDanger: { borderColor: colors.bad },
   buttonDisabled: { opacity: 0.4 },
