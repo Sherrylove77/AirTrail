@@ -232,7 +232,7 @@ export default function PassportScreen() {
           <Text style={styles.empty}>还没有签证记录，点右上角「添加签证」录入。</Text>
         )}
 
-        <Text style={styles.swipeHint}>向右滑动卡片，可编辑或删除</Text>
+        <Text style={styles.swipeHint}>向左滑动卡片，可编辑或删除</Text>
         <Text style={styles.disclaimer}>
           护照与签证信息仅保存在本机，不会上传；数据用于生成你的旅行证件页，请勿填写完整证件号等敏感信息。
         </Text>

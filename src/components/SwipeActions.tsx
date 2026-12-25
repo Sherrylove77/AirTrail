@@ -5,7 +5,7 @@ import { colors, radius } from '../theme';
 
 const ACTION_WIDTH = 136;
 
-/** 右拉卡片露出编辑/删除按钮，向左滑或点按钮后收起。 */
+/** 左滑卡片露出编辑/删除按钮，向右滑或点按钮后收起。 */
 export function SwipeActions({
   children,
   onEdit,
@@ -22,7 +22,7 @@ export function SwipeActions({
     (open: boolean) => {
       setIsOpen(open);
       Animated.spring(translateX, {
-        toValue: open ? ACTION_WIDTH : 0,
+        toValue: open ? -ACTION_WIDTH : 0,
         useNativeDriver: true,
         bounciness: 0,
       }).start();
@@ -36,12 +36,12 @@ export function SwipeActions({
       onMoveShouldSetPanResponder: (_e, g) =>
         Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.6,
       onPanResponderMove: (_e, g) => {
-        const base = isOpen ? ACTION_WIDTH : 0;
-        translateX.setValue(Math.max(0, Math.min(ACTION_WIDTH, base + g.dx)));
+        const base = isOpen ? -ACTION_WIDTH : 0;
+        translateX.setValue(Math.max(-ACTION_WIDTH, Math.min(0, base + g.dx)));
       },
       onPanResponderRelease: (_e, g) => {
-        const base = isOpen ? ACTION_WIDTH : 0;
-        settle(base + g.dx > ACTION_WIDTH / 2);
+        const base = isOpen ? -ACTION_WIDTH : 0;
+        settle(base + g.dx < -ACTION_WIDTH / 2);
       },
         onPanResponderTerminate: () => settle(isOpen),
       }),
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   wrap: { borderRadius: radius.lg, overflow: 'hidden' },
   actions: {
     position: 'absolute',
-    left: 0,
+    right: 0,
     top: 0,
     bottom: 0,
     width: ACTION_WIDTH,
