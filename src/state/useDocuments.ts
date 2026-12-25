@@ -24,6 +24,13 @@ export function useDocuments() {
     await savePassports(next);
   }, []);
 
+  const updatePassport = useCallback(async (id: string, doc: Omit<PassportDoc, 'id' | 'createdAt'>) => {
+    const next = passportsRef.current.map((p) => (p.id === id ? { ...p, ...doc } : p));
+    passportsRef.current = next;
+    setPassports(next);
+    await savePassports(next);
+  }, []);
+
   const removePassport = useCallback(async (id: string) => {
     const next = passportsRef.current.filter((p) => p.id !== id);
     passportsRef.current = next;
@@ -33,6 +40,13 @@ export function useDocuments() {
 
   const addVisa = useCallback(async (doc: Omit<VisaDoc, 'id' | 'createdAt'>) => {
     const next = [...visasRef.current, { ...doc, id: newId(), createdAt: Date.now() }];
+    visasRef.current = next;
+    setVisas(next);
+    await saveVisas(next);
+  }, []);
+
+  const updateVisa = useCallback(async (id: string, doc: Omit<VisaDoc, 'id' | 'createdAt'>) => {
+    const next = visasRef.current.map((v) => (v.id === id ? { ...v, ...doc } : v));
     visasRef.current = next;
     setVisas(next);
     await saveVisas(next);
@@ -51,8 +65,10 @@ export function useDocuments() {
     visas,
     hydrateDocuments,
     addPassport,
+    updatePassport,
     removePassport,
     addVisa,
+    updateVisa,
     removeVisa,
   };
 }

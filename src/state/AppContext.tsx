@@ -86,8 +86,10 @@ interface AppValue {
   setReminder: (id: string, leadMin: number | null) => Promise<void>;
   setTripExtras: (id: string, patch: { cabin?: string | null; seat?: string | null }) => Promise<void>;
   addPassport: (doc: Omit<PassportDoc, 'id' | 'createdAt'>) => Promise<void>;
+  updatePassport: (id: string, doc: Omit<PassportDoc, 'id' | 'createdAt'>) => Promise<void>;
   removePassport: (id: string) => Promise<void>;
   addVisa: (doc: Omit<VisaDoc, 'id' | 'createdAt'>) => Promise<void>;
+  updateVisa: (id: string, doc: Omit<VisaDoc, 'id' | 'createdAt'>) => Promise<void>;
   removeVisa: (id: string) => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   saveApiKey: (key: string) => Promise<void>;
@@ -112,8 +114,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     visas,
     hydrateDocuments,
     addPassport,
+    updatePassport,
     removePassport,
     addVisa,
+    updateVisa,
     removeVisa,
   } = useDocuments();
 
@@ -465,8 +469,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setReminder,
         setTripExtras,
         addPassport,
+        updatePassport,
         removePassport,
         addVisa,
+        updateVisa,
         removeVisa,
         updateSettings,
         saveApiKey,

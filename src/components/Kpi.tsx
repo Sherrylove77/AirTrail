@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
   },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, height: 2.5 },
-  value: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 0.3, lineHeight: 28 },
+  value: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 0.3, lineHeight: 28, paddingRight: 14 },
   label: { color: colors.textDim, fontSize: 12, marginTop: 3, lineHeight: 17 },
   hint: { color: colors.textFaint, fontSize: 11, marginTop: 2, lineHeight: 15 },
   /** 深墨绿渐变卡上的浅色文字 */

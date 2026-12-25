@@ -248,22 +248,9 @@ export default function TripsScreen() {
 
               <KpiRow>
                 <Kpi
-                  value={`${footprint.upcomingCount}`}
-                  label="待飞"
-                  accent={colors.accentTeal}
-                  onPress={() => setFilter('upcoming')}
-                />
-                <Kpi
-                  value={`${footprint.completedCount}`}
-                  label="已飞"
-                  accent={colors.ok}
-                  onPress={() => setFilter('done')}
-                />
-                <Kpi
                   value={formatKm(footprint.totalKm)}
                   label="里程 km"
                   accent={colors.accent}
-                  hint={footprint.longest ? `最远 ${footprint.longest.from}→${footprint.longest.to}` : undefined}
                   onPress={() => router.push('/stats/mileage')}
                 />
                 <Kpi
@@ -272,9 +259,33 @@ export default function TripsScreen() {
                   accent={colors.accentViolet}
                   onPress={() => router.push('/stats/airports')}
                 />
+                <Kpi
+                  value={`${footprint.airlines.length}`}
+                  label="航司"
+                  accent={colors.accentTeal}
+                  onPress={() => router.push('/stats/airlines')}
+                />
+                <Kpi
+                  value={`${footprint.countryCount}`}
+                  label="国家 / 地区"
+                  accent={colors.ok}
+                  onPress={() => router.push('/footprint')}
+                />
               </KpiRow>
 
-              <Chips options={FILTERS} value={filter} onChange={setFilter} />
+              <Chips
+                options={FILTERS.map((f) => ({
+                  ...f,
+                  label:
+                    f.value === 'all'
+                      ? `全部 ${trips.length}`
+                      : f.value === 'upcoming'
+                        ? `待飞 ${footprint.upcomingCount}`
+                        : `已飞 ${footprint.completedCount}`,
+                }))}
+                value={filter}
+                onChange={setFilter}
+              />
             </View>
           }
           ListEmptyComponent={

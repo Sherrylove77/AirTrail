@@ -44,3 +44,14 @@ export function airportTitle(a: AirportRef): string {
   if (a.city && a.name) return `${a.city} · ${a.name}`;
   return a.name ?? a.city ?? a.iata;
 }
+
+const COMMON_COUNTRIES = ['CN', 'HK', 'MO', 'TW', 'US', 'JP', 'KR', 'GB', 'FR', 'DE', 'AU', 'CA', 'SG', 'TH', 'MY'];
+
+/** 全部国家/地区代码：常用在前，其余按中文名排序。 */
+export function allCountryCodes(): string[] {
+  const codes = new Set(Object.values(DB).map((row) => row[2]).filter(Boolean));
+  const rest = [...codes]
+    .filter((c) => !COMMON_COUNTRIES.includes(c))
+    .sort((a, b) => countryName(a).localeCompare(countryName(b), 'zh-CN'));
+  return [...COMMON_COUNTRIES.filter((c) => codes.has(c)), ...rest];
+}
