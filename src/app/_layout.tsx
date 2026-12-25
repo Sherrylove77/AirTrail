@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { FirstRunGuide } from '../components/FirstRunGuide';
 import { AppProvider } from '../state/AppContext';
 import { colors } from '../theme';
 
@@ -27,6 +28,7 @@ export default function RootLayout() {
           <Stack.Screen name="stats/airlines" options={{ title: '常飞航司' }} />
           <Stack.Screen name="stats/travel-passport" options={{ title: '旅行护照' }} />
         </Stack>
+        <FirstRunGuide />
       </AppProvider>
     </SafeAreaProvider>
   );

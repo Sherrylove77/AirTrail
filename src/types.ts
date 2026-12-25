@@ -170,7 +170,7 @@ export interface TracePoint {
 
 export interface Settings {
   dataSource: 'live' | 'demo';
-  /** 自动刷新间隔（分钟），0 表示关闭 */
+  /** 自动刷新最短间隔下限（分钟），0 表示关闭；实际间隔按分阶段策略取较大值 */
   autoRefreshMin: number;
   /** 新行程的默认提醒提前量（分钟），0 表示关闭 */
   defaultReminderMin: number;

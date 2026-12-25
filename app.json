@@ -19,7 +19,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.airtrail"
+      "package": "com.sinkdes.airtrail"
     },
     "web": {
       "bundler": "metro",

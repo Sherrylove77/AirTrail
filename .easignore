@@ -6,3 +6,7 @@ node_modules/
 coverage/
 *.rar
 HANDOFF.md
+# API key material must never be uploaded (app no longer bundles a key)
+src/config/aviationstackKey.ts
+.env
+.env*.local

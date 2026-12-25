@@ -13,9 +13,9 @@ import { colors, radius } from '../../theme';
 
 const REFRESH_OPTIONS = [
   { label: '关闭', value: 0 },
-  { label: '15 分钟', value: 15 },
-  { label: '30 分钟', value: 30 },
-  { label: '60 分钟', value: 60 },
+  { label: '智能分阶段', value: 15 },
+  { label: '更省额度', value: 30 },
+  { label: '最省额度', value: 60 },
 ];
 
 const REMINDER_OPTIONS = [
@@ -46,7 +46,7 @@ export default function SettingsScreen() {
   async function onSaveKey() {
     await saveApiKey(keyInput);
     setKeyInput('');
-    setKeyMessage(keyInput.trim() ? '已保存' : '已清除，重新打开 App 会恢复内置 Key');
+    setKeyMessage(keyInput.trim() ? '已保存' : '已清除，航班查询将暂停，直到重新填写');
   }
 
   async function onExport() {
@@ -144,7 +144,7 @@ export default function SettingsScreen() {
           </View>
           {keyMessage ? <Text style={styles.ok}>{keyMessage}</Text> : null}
           <Text style={styles.note}>
-            默认使用内置 Key，在这里保存会覆盖它。本月已用 {quota.count} / {FREE_MONTHLY_QUOTA} 次（免费版上限）。Key 只保存在本机。
+            每位用户使用自己的免费 Key，本月已用 {quota.count} / {FREE_MONTHLY_QUOTA} 次（免费版上限）。Key 只保存在本机，不会上传。
           </Text>
         </Section>
 
@@ -155,7 +155,9 @@ export default function SettingsScreen() {
             onChange={(value) => void updateSettings({ autoRefreshMin: value })}
           />
           <Text style={styles.note}>
-            只在航班起飞前 6 小时到落地后 2 小时之间自动刷新；已过到达时间但状态还没确认落地的航班会补查一次。飞行中的航班会另外每 45 秒更新一次位置（不消耗上面的额度）。下拉列表可手动刷新。
+            分阶段省额度：起飞前 6–2 小时每小时查一次，起飞前 2 小时每 30 分钟，飞行中每 15
+            分钟，落地确认一次即停。「更省/最省额度」会拉长最短间隔。飞行中的航班会另外每 45
+            秒更新一次位置（不消耗上面的额度）。下拉列表可手动刷新。
           </Text>
           <Text style={styles.note}>
             OpenSky 实时位置今日剩余额度：

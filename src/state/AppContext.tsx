@@ -16,7 +16,6 @@ import {
   type BackupPayload,
   type RestoreMode,
 } from '../services/backup';
-import { decryptBuiltinApiKey } from '../services/builtinKey';
 import { demoFlightForTrip, isDemoTripId, simulateLive } from '../services/demo';
 import {
   arrTimeMs,
@@ -28,17 +27,20 @@ import {
 import { fetchTripFlight, normalizeAirportCode } from '../services/flightService';
 import { haversineKm } from '../services/geo';
 import { locateFlight, lookupAircraft } from '../services/live';
+import { stagedRefreshIntervalMin } from '../services/refreshPolicy';
 import { cancelReminder, scheduleReminder } from '../services/notifications';
 import {
   DEFAULT_SETTINGS,
   getApiKey,
   getQuota,
   loadLastBackupAt,
+  loadOnboardingDone,
   loadPassports,
   loadSettings,
   loadTrips,
   loadVisas,
   saveLastBackupAt,
+  saveOnboardingDone,
   saveSettings,
   saveTrips,
   setApiKey as persistApiKey,
@@ -103,6 +105,10 @@ interface AppValue {
   removeVisa: (id: string) => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   saveApiKey: (key: string) => Promise<void>;
+  /** 首次引导是否已完成/跳过（无 Key 时据此决定是否显示引导） */
+  onboardingDone: boolean;
+  /** 标记首次引导完成，之后不再显示 */
+  completeOnboarding: () => Promise<void>;
   exportTrips: () => string;
   importTrips: (json: string) => Promise<number>;
   /** 上次成功导出加密备份的时间（epoch 毫秒），从未备份时为 null */
@@ -129,6 +135,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [quota, setQuota] = useState<Quota>({ month: '', count: 0 });
   const [refreshing, setRefreshing] = useState(false);
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(null);
+  const [onboardingDone, setOnboardingDone] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const { now, tickNow } = useNow(ready);
   const {
@@ -175,6 +182,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadedPassports,
         loadedVisas,
         loadedLastBackupAt,
+        loadedOnboardingDone,
       ] = await Promise.all([
         loadTrips(),
         loadSettings(),
@@ -183,16 +191,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadPassports(),
         loadVisas(),
         loadLastBackupAt(),
+        loadOnboardingDone(),
       ]);
-      // 设备上还没有 Key 时，解密内置的 Key 并存入安全存储
-      let key = storedKey;
-      if (!key) {
-        const builtin = await decryptBuiltinApiKey();
-        if (builtin) {
-          await persistApiKey(builtin);
-          key = builtin;
-        }
-      }
+      // 不再内置 API Key：每位用户填写自己的免费 Key（首次引导）。
+      // 旧版已存入本机的 Key 不受影响，照常读取使用。
+      const key = storedKey;
       if (!alive) return;
       const list =
         loadedSettings.dataSource === 'demo' && loadedTrips.length === 0
@@ -205,6 +208,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setApiKeyState(key);
       setQuota(loadedQuota);
       setLastBackupAt(loadedLastBackupAt);
+      setOnboardingDone(loadedOnboardingDone);
       hydrateDocuments(loadedPassports, loadedVisas);
       persist(list);
       setReady(true);
@@ -235,8 +239,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!f) {
         if (nowMs - lastTriedAt < NO_SNAPSHOT_RETRY_MS) return trip;
       } else {
-        if (current.autoRefreshMin <= 0) return trip;
-        if (nowMs - f.fetchedAt < current.autoRefreshMin * 60000) return trip;
         const dep = depTimeMs(f);
         const arr = arrTimeMs(f);
         if (dep == null || arr == null) return trip;
@@ -247,7 +249,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
           (f.status === 'active' || f.status === 'scheduled' || f.status === 'unknown') &&
           nowMs >= arr &&
           f.fetchedAt < arr;
-        if (nowMs < dep - 6 * HOUR || (nowMs > arr + 2 * HOUR && !needsLandingConfirmation)) {
+        // 分阶段间隔省额度：远离起飞低频、飞行中高频、落地确认一次即停。
+        // 用户设置是最短间隔下限（0 为关闭，关闭时落地补查也不做）。
+        if (current.autoRefreshMin <= 0) return trip;
+        const intervalMin = stagedRefreshIntervalMin(
+          nowMs,
+          dep,
+          arr,
+          f.fetchedAt,
+          current.autoRefreshMin,
+        );
+        if (intervalMin == null && !needsLandingConfirmation) return trip;
+        if (
+          intervalMin != null &&
+          intervalMin > 0 &&
+          nowMs - f.fetchedAt < intervalMin * 60000 &&
+          !needsLandingConfirmation
+        ) {
           return trip;
         }
       }
@@ -440,6 +458,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
+  const completeOnboarding = useCallback(async () => {
+    setOnboardingDone(true);
+    await saveOnboardingDone();
+  }, []);
+
   const saveApiKey = useCallback(async (key: string) => {
     const value = key.trim();
     await persistApiKey(value);
@@ -585,6 +608,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         removeVisa,
         updateSettings,
         saveApiKey,
+        onboardingDone,
+        completeOnboarding,
         exportTrips,
         importTrips,
         lastBackupAt,

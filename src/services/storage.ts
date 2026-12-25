@@ -10,6 +10,7 @@ const K_API_KEY = 'airtrail.apiKey';
 const K_PASSPORTS = 'airtrail.passports.v1';
 const K_VISAS = 'airtrail.visas.v1';
 const K_LAST_BACKUP = 'airtrail.lastBackupAt.v1';
+const K_ONBOARDING_DONE = 'airtrail.onboardingDone.v1';
 
 export const DEFAULT_SETTINGS: Settings = {
   dataSource: 'live',
@@ -236,4 +237,13 @@ export async function loadLastBackupAt(): Promise<number | null> {
 
 export async function saveLastBackupAt(at: number): Promise<void> {
   await writeJson(K_LAST_BACKUP, at);
+}
+
+/** 首次引导（填写自备 API Key）是否已完成或跳过；完成后不再打扰 */
+export async function loadOnboardingDone(): Promise<boolean> {
+  return (await readJson<boolean>(K_ONBOARDING_DONE, false)) === true;
+}
+
+export async function saveOnboardingDone(): Promise<void> {
+  await writeJson(K_ONBOARDING_DONE, true);
 }
