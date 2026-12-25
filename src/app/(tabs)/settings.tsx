@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,6 +36,7 @@ export default function SettingsScreen() {
   const [exported, setExported] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [updateMessage, setUpdateMessage] = useState<string | null>(null);
   const [travelerName, setTravelerName] = useState(settings.travelerName);
 
   const openSkyRemaining = getOpenSkyRemaining();
@@ -65,6 +67,27 @@ export default function SettingsScreen() {
       setImportMessage(e instanceof Error ? e.message : '导入失败');
     }
   }
+
+  const onCheckUpdate = async () => {
+    if (__DEV__ || !Updates.isEnabled) {
+      setUpdateMessage('当前为开发/未启用热更新的构建，无法检查更新');
+      return;
+    }
+    try {
+      setUpdateMessage('正在检查更新…');
+      const result = await Updates.checkForUpdateAsync();
+      if (!result.isAvailable) {
+        setUpdateMessage('已是最新版本');
+        return;
+      }
+      setUpdateMessage('发现新版本，正在下载…');
+      await Updates.fetchUpdateAsync();
+      setUpdateMessage('更新已下载，正在重启应用（数据保留）…');
+      await Updates.reloadAsync();
+    } catch {
+      setUpdateMessage('检查更新失败，请确认网络后重试');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -173,11 +196,20 @@ export default function SettingsScreen() {
           {importMessage ? <Text style={styles.ok}>{importMessage}</Text> : null}
         </Section>
 
+
+        <Section title="应用更新" accent={colors.accentTeal}>
+          <Text style={styles.note}>功能更新可热更新推送，重启后生效，不清除行程与证件数据。</Text>
+          <Pressable onPress={() => void onCheckUpdate()} style={styles.button}>
+            <Text style={styles.buttonText}>检查更新</Text>
+          </Pressable>
+          {updateMessage ? <Text style={styles.ok}>{updateMessage}</Text> : null}
+        </Section>
+
         <Section title="数据来源" accent={colors.textFaint}>
           <Text style={styles.note}>航班状态与计划：aviationstack</Text>
           <Text style={styles.note}>实时位置：adsb.lol、OpenSky Network</Text>
           <Text style={styles.note}>机场资料：OurAirports；天气：Open-Meteo</Text>
-          <Text style={styles.note}>地图底图：Esri；地图组件：Leaflet</Text>
+          <Text style={styles.note}>地图底图：Esri；地图组件：Leaflet；航司 Logo：Aviasales</Text>
         </Section>
       </ScrollView>
     </SafeAreaView>

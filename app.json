@@ -29,6 +29,12 @@
       "expo-router",
       "expo-secure-store"
     ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ae550363-1591-4963-befa-41be6180a969"
+    },
     "extra": {
       "router": {
         "asyncRoutes": {

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AirlineBadge } from '../../components/AirlineBadge';
 import { EmptyState, Section } from '../../components/Section';
 import { computeFootprint } from '../../services/stats';
 import { formatDateLabel } from '../../services/time';
@@ -48,9 +49,7 @@ export default function AirlinesScreen() {
               selected === a.code ? styles.rowActive : null,
             ]}
           >
-            <View style={styles.codeBadge}>
-              <Text style={styles.codeText}>{a.code}</Text>
-            </View>
+            <AirlineBadge code={a.code} size={38} />
             <Text style={styles.rowTitle} numberOfLines={1}>
               {a.name}
             </Text>
