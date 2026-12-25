@@ -3,7 +3,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 import { BrandMark } from './Brand';
 
-/** 各页顶部的标题栏，统一字号与留白。 */
+/**
+ * 各页顶部的标题栏，统一字号与留白。
+ * 第一行放标志、eyebrow 与右侧按钮，第二行标题/副标题占满整宽，
+ * 避免右侧按钮把标题挤成两行（大系统字体下也保持单行）。
+ */
 export function ScreenHeader({
   title,
   subtitle,
@@ -20,15 +24,25 @@ export function ScreenHeader({
 }) {
   return (
     <View style={[styles.header, padded ? styles.padded : null]}>
-      <View style={styles.row}>
-        <BrandMark size={36} />
-        <View style={styles.left}>
-          {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
-        </View>
+      <View style={styles.topRow}>
+        <BrandMark size={32} />
+        {eyebrow ? (
+          <Text style={styles.eyebrow} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            {eyebrow}
+          </Text>
+        ) : (
+          <View style={styles.eyebrowSpacer} />
+        )}
         {right}
       </View>
+      <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text style={styles.sub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -36,15 +50,21 @@ export function ScreenHeader({
 const styles = StyleSheet.create({
   header: { paddingTop: 8, paddingBottom: 14 },
   padded: { paddingHorizontal: 20 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  left: { flex: 1 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eyebrowSpacer: { flex: 1 },
   eyebrow: {
+    flex: 1,
     color: colors.accent,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 2,
-    marginBottom: 4,
   },
-  title: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: 0.8 },
+  title: {
+    color: colors.text,
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginTop: 8,
+  },
   sub: { color: colors.textDim, fontSize: 13, marginTop: 4, lineHeight: 18 },
 });
