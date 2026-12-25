@@ -25,6 +25,7 @@ export default function RootLayout() {
           <Stack.Screen name="stats/airports" options={{ title: '到访机场' }} />
           <Stack.Screen name="stats/airport/[iata]" options={{ title: '机场详情' }} />
           <Stack.Screen name="stats/airlines" options={{ title: '常飞航司' }} />
+          <Stack.Screen name="stats/travel-passport" options={{ title: '旅行护照' }} />
         </Stack>
       </AppProvider>
     </SafeAreaProvider>

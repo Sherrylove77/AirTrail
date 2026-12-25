@@ -209,10 +209,16 @@ export default function FootprintScreen() {
           title="飞行足迹"
           subtitle="把每一次起落都留在世界地图上"
           right={
-            <Pressable onPress={() => router.push('/passport')} style={styles.passportBtn}>
-              <Ionicons name="book-outline" size={15} color={colors.accent} />
-              <Text style={styles.passportBtnText}>护照</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={() => router.push('/stats/travel-passport')} style={styles.passportBtn}>
+                <Ionicons name="earth-outline" size={15} color={colors.accent} />
+                <Text style={styles.passportBtnText}>旅行护照</Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/passport')} style={styles.passportBtn}>
+                <Ionicons name="book-outline" size={15} color={colors.accent} />
+                <Text style={styles.passportBtnText}>证件</Text>
+              </Pressable>
+            </View>
           }
         />
         <EmptyState
@@ -237,10 +243,16 @@ export default function FootprintScreen() {
           subtitle={`已飞 ${fp.completedCount} 段 · 待飞 ${fp.upcomingCount} 段`}
           padded={false}
           right={
-            <Pressable onPress={() => router.push('/passport')} style={styles.passportBtn}>
-              <Ionicons name="book-outline" size={15} color={colors.accent} />
-              <Text style={styles.passportBtnText}>护照</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={() => router.push('/stats/travel-passport')} style={styles.passportBtn}>
+                <Ionicons name="earth-outline" size={15} color={colors.accent} />
+                <Text style={styles.passportBtnText}>旅行护照</Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/passport')} style={styles.passportBtn}>
+                <Ionicons name="book-outline" size={15} color={colors.accent} />
+                <Text style={styles.passportBtnText}>证件</Text>
+              </Pressable>
+            </View>
           }
         />
 
