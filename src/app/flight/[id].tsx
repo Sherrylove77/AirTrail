@@ -15,6 +15,7 @@ import { EmptyState, InfoRow, Section } from '../../components/Section';
 import { StatusPill } from '../../components/StatusPill';
 import { Timeline } from '../../components/Timeline';
 import {
+  effectiveStatus,
   endClock,
   flightProgress,
   isAirborne,
@@ -274,6 +275,7 @@ export default function FlightDetailScreen() {
         <BoardingPass
           trip={trip}
           flight={f}
+          now={now}
           travelerName={settings.travelerName}
           totalKm={total}
           onSetExtras={setTripExtras}
@@ -363,7 +365,7 @@ export default function FlightDetailScreen() {
             <Text style={styles.dim}>
               {airborne
                 ? '暂时没有收到位置信号，稍后自动重试'
-                : f.status === 'landed'
+                : effectiveStatus(f, now) === 'landed'
                   ? '航班已到达'
                   : '起飞后会显示实时位置'}
             </Text>

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   arrDelayMin,
   depTimeMs,
+  effectiveStatus,
   endClock,
   flightProgress,
   statusInfo,
@@ -40,12 +41,13 @@ export function FlightCard({
   const status = statusInfo(f, now);
   const progress = flightProgress(f, now);
   const depBestMs = depTimeMs(f);
+  const effective = effectiveStatus(f, now);
   const depLate =
-    f.status === 'scheduled' &&
+    effective === 'scheduled' &&
     f.dep.scheduled != null &&
     depBestMs != null &&
     depBestMs - f.dep.scheduled >= 5 * 60000;
-  const arrLate = f.status === 'active' && arrDelayMin(f) >= 5;
+  const arrLate = effective === 'active' && arrDelayMin(f) >= 5;
   const place = [
     f.dep.terminal ? `T${f.dep.terminal}` : null,
     f.dep.gate ? `登机口 ${f.dep.gate}` : null,

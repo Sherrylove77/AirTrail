@@ -1,6 +1,6 @@
 import type { Flight, FlightEnd, WeatherNow } from '../types';
 import type { Tone } from '../theme';
-import { arrDelayMin, depDelayMin } from './flightModel';
+import { arrDelayMin, depDelayMin, effectiveStatus } from './flightModel';
 import { formatClock } from './time';
 
 export interface DelayPrediction {
@@ -44,8 +44,11 @@ export function predictDelay(
   now: number,
   depWeather?: WeatherNow | null,
 ): DelayPrediction | null {
-  if (f.status === 'cancelled' || f.status === 'diverted' || f.status === 'incident') return null;
-  const departed = f.dep.actual != null || f.status === 'active' || f.status === 'landed';
+  const status = effectiveStatus(f, now);
+  if (status === 'cancelled' || status === 'diverted' || status === 'incident' || status === 'landed') {
+    return null;
+  }
+  const departed = f.dep.actual != null || status === 'active';
 
   if (departed) {
     // 已起飞：预测到达

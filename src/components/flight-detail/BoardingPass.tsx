@@ -15,6 +15,7 @@ import { BpCell } from './parts';
 interface BoardingPassProps {
   trip: Trip;
   flight: Flight;
+  now: number;
   travelerName: string;
   totalKm: number | null;
   onSetExtras: (id: string, patch: { cabin?: string | null; seat?: string | null }) => Promise<void>;
@@ -24,6 +25,7 @@ interface BoardingPassProps {
 export function BoardingPass({
   trip,
   flight: f,
+  now,
   travelerName,
   totalKm,
   onSetExtras,
@@ -76,7 +78,7 @@ export function BoardingPass({
           <View style={styles.bpDateBlock}>
             <Text style={styles.bpDate}>{shortDate(f.date)}</Text>
             <View style={styles.bpTag}>
-              <Text style={styles.bpTagText}>{boardingTag(f)}</Text>
+              <Text style={styles.bpTagText}>{boardingTag(f, now)}</Text>
             </View>
           </View>
         </View>

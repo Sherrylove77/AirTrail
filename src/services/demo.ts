@@ -116,7 +116,7 @@ export function simulateLive(f: Flight, now: number = Date.now()): LivePosition 
   }
   const dep = depTimeMs(f);
   const arr = arrTimeMs(f);
-  if (dep == null || arr == null || arr <= dep) return null;
+  if (dep == null || arr == null || arr <= dep || now < dep || now >= arr) return null;
   const p = clamp01((now - dep) / (arr - dep));
   const from = { lat: f.dep.lat, lng: f.dep.lng };
   const to = { lat: f.arr.lat, lng: f.arr.lng };

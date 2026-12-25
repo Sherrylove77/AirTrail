@@ -18,6 +18,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { Chips, EmptyState } from '../../components/Section';
 import {
   arrTimeMs,
+  effectiveStatus,
   endClock,
   flightProgress,
   isAirborne,
@@ -70,8 +71,11 @@ function pickNext(trips: Trip[], now: number): Trip | null {
   for (const trip of trips) {
     const f = trip.flight;
     if (!f) continue;
-    if (f.status === 'landed' || f.status === 'cancelled' || f.status === 'diverted') continue;
-    if (f.status === 'active') return trip;
+    const status = effectiveStatus(f, now);
+    if (status === 'landed' || status === 'cancelled' || status === 'diverted' || status === 'incident') {
+      continue;
+    }
+    if (status === 'active') return trip;
     const arr = arrTimeMs(f);
     if (arr != null && arr <= now) continue;
     return trip;

@@ -208,7 +208,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const dep = depTimeMs(f);
         const arr = arrTimeMs(f);
         if (dep == null || arr == null) return trip;
-        if (nowMs < dep - 6 * HOUR || nowMs > arr + 2 * HOUR) return trip;
+        // 已过到达时间但快照仍停留在非终局状态、且快照取于到达之前时，
+        // 即使超出落地后 2 小时窗口也补查一次确认终局状态；补查后
+        // fetchedAt 已晚于到达时间，不会反复消耗额度。
+        const needsLandingConfirmation =
+          (f.status === 'active' || f.status === 'scheduled' || f.status === 'unknown') &&
+          nowMs >= arr &&
+          f.fetchedAt < arr;
+        if (nowMs < dep - 6 * HOUR || (nowMs > arr + 2 * HOUR && !needsLandingConfirmation)) {
+          return trip;
+        }
       }
       if (quotaRef.current.count >= FREE_MONTHLY_QUOTA - QUOTA_RESERVE) return trip;
     } else if (f && nowMs - f.fetchedAt < MANUAL_MIN_INTERVAL_MS) {

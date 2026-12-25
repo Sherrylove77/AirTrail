@@ -1,5 +1,11 @@
 import type { TimelineRow } from '../Timeline';
-import { arrDelayMin, depDelayMin, endClock, isAirborne } from '../../services/flightModel';
+import {
+  arrDelayMin,
+  depDelayMin,
+  effectiveStatus,
+  endClock,
+  isAirborne,
+} from '../../services/flightModel';
 import { formatClock, formatDuration } from '../../services/time';
 import type { Tone } from '../../theme';
 import type { Flight, FlightEnd, Trip } from '../../types';
@@ -49,10 +55,11 @@ export function pnrFor(trip: Trip): string {
   return out;
 }
 
-export function boardingTag(f: Flight): string {
-  if (f.status === 'landed') return 'FLOWN';
-  if (f.status === 'active') return 'IN THE AIR';
-  if (f.status === 'cancelled' || f.status === 'diverted') return 'CHANGED';
+export function boardingTag(f: Flight, now: number = Date.now()): string {
+  const status = effectiveStatus(f, now);
+  if (status === 'landed') return 'FLOWN';
+  if (status === 'active') return 'IN THE AIR';
+  if (status === 'cancelled' || status === 'diverted' || status === 'incident') return 'CHANGED';
   return 'UPCOMING';
 }
 

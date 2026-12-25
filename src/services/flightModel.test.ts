@@ -3,12 +3,14 @@ import type { Flight } from '../types';
 import {
   depDelayMin,
   diffFlights,
+  effectiveStatus,
   flightProgress,
   isAirborne,
   mergeFlight,
   normalizeFuture,
   normalizeRealtime,
   statusInfo,
+  tripHint,
 } from './flightModel';
 
 const DEP = Date.UTC(2026, 11, 25, 1, 0); // 上海 09:00
@@ -175,8 +177,75 @@ describe('isAirborne / flightProgress / statusInfo', () => {
     const flight = makeFlight();
     expect(isAirborne(flight, DEP + 60000)).toBe(true);
     expect(isAirborne(flight, DEP - 60000)).toBe(false);
-    expect(flightProgress(flight, DEP + 60000)).toBe(0);
+    expect(flightProgress(flight, DEP + 60000)).toBeCloseTo(1 / 140, 5);
     expect(flightProgress(makeFlight({ status: 'landed' }), ARR)).toBe(1);
+  });
+
+  it('原始状态停留在 active 但已过到达时间时按已到达处理', () => {
+    const flight = makeFlight({ status: 'active' });
+    const after = ARR + 30 * 60000;
+    expect(effectiveStatus(flight, after)).toBe('landed');
+    expect(isAirborne(flight, after)).toBe(false);
+    expect(flightProgress(flight, after)).toBe(1);
+    expect(statusInfo(flight, after)).toEqual({ text: '已到达', tone: 'ok' });
+    expect(tripHint(flight, after)).toContain('已到达');
+  });
+
+  it('scheduled 已过到达时间按已到达，取消不被时间推导覆盖', () => {
+    const after = ARR + 60000;
+    expect(effectiveStatus(makeFlight(), after)).toBe('landed');
+    expect(effectiveStatus(makeFlight({ status: 'cancelled' }), after)).toBe('cancelled');
+    expect(effectiveStatus(makeFlight({ status: 'diverted' }), after)).toBe('diverted');
+  });
+
+  it('预计到达晚于计划时以预计到达为准', () => {
+    const flight = makeFlight({
+      status: 'active',
+      arr: { iata: 'PEK', timezone: 'Asia/Shanghai', scheduled: ARR, estimated: ARR + 60 * 60000 },
+    });
+    expect(effectiveStatus(flight, ARR + 30 * 60000)).toBe('active');
+    expect(effectiveStatus(flight, ARR + 60 * 60000)).toBe('landed');
+  });
+
+  it('已过预计到达但新鲜位置仍在空中时保持飞行中', () => {
+    const after = ARR + 30 * 60000;
+    const flight = makeFlight({
+      status: 'active',
+      live: {
+        lat: 39.5,
+        lng: 116.5,
+        altitudeM: 3000,
+        speedKmh: 500,
+        heading: 320,
+        verticalRate: -5,
+        onGround: false,
+        updatedAt: after - 60000,
+        source: 'adsb.lol',
+      },
+    });
+    expect(effectiveStatus(flight, after)).toBe('active');
+    expect(isAirborne(flight, after)).toBe(true);
+    expect(statusInfo(flight, after).text).toBe('飞行中');
+  });
+
+  it('新鲜位置显示已在目的地落地时提前按已到达处理', () => {
+    const before = ARR - 10 * 60000;
+    const flight = makeFlight({
+      status: 'active',
+      arr: { iata: 'PEK', timezone: 'Asia/Shanghai', scheduled: ARR, lat: 40.0799, lng: 116.6031 },
+      live: {
+        lat: 40.0799,
+        lng: 116.6031,
+        altitudeM: 0,
+        speedKmh: 20,
+        heading: 180,
+        verticalRate: 0,
+        onGround: true,
+        updatedAt: before - 60000,
+        source: 'adsb.lol',
+      },
+    });
+    expect(effectiveStatus(flight, before)).toBe('landed');
   });
 
   it('延误文案分档', () => {

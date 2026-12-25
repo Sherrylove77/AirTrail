@@ -1,7 +1,7 @@
 import type { Trip } from '../types';
 import { aircraftModelName } from './aircraft';
 import { getAirport } from './airports';
-import { arrTimeMs } from './flightModel';
+import { arrTimeMs, effectiveStatus } from './flightModel';
 import { haversineKm } from './geo';
 
 export interface AirportVisit {
@@ -61,10 +61,9 @@ export interface FootprintStats {
 function isCompleted(trip: Trip, now: number): boolean {
   const f = trip.flight;
   if (!f) return false;
-  if (f.status === 'landed') return true;
-  if (f.status === 'active') return false;
-  const arr = arrTimeMs(f);
-  return arr != null && arr <= now;
+  // 原始状态停留在 active 但已过到达时间的航班也算已完成；
+  // 取消/备降/异常即使过了到达时间也不计入已飞。
+  return effectiveStatus(f, now) === 'landed';
 }
 
 /** 统计全部行程，生成飞行日志与足迹数据。只统计已取到快照的行程。 */

@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import type { RawEndpoint, RawFutureFlight, RawRealtimeFlight } from './aviationstack';
 import { getAirport } from './airports';
-import { clamp01 } from './geo';
+import { clamp01, haversineKm } from './geo';
 import {
   deviceToday,
   diffDays,
@@ -245,6 +245,50 @@ export function arrTimeMs(f: Flight): number | null {
   return f.arr.actual ?? f.arr.estimated ?? f.arr.scheduled ?? null;
 }
 
+const LIVE_FRESH_MS = 15 * 60000;
+
+/**
+ * 结合当前时间推导出的有效状态。
+ *
+ * 数据源的原始状态可能长时间停留在 active：自动刷新窗口结束后，
+ * 若仍直接展示原始状态，航班会永远显示「飞行中」。因此到达时间
+ * （实际 > 预计 > 计划）已过且没有新鲜的空中位置证据时，按已到达处理。
+ * 反过来，若新鲜位置显示飞机仍在空中（延误/盘旋但预计到达未更新），
+ * 保持飞行中；若已在目的地附近落地，则提前按已到达处理。
+ * 取消、备降、异常等终局状态不被时间推导覆盖。
+ */
+export function effectiveStatus(f: Flight, now: number = Date.now()): FlightStatus {
+  if (
+    f.status === 'cancelled' ||
+    f.status === 'diverted' ||
+    f.status === 'incident' ||
+    f.status === 'landed'
+  ) {
+    return f.status;
+  }
+
+  const live = f.live;
+  const liveFresh = live != null && now - live.updatedAt <= LIVE_FRESH_MS;
+  const dep = depTimeMs(f);
+  if (
+    liveFresh &&
+    live.onGround &&
+    (dep == null || now >= dep) &&
+    f.arr.lat != null &&
+    f.arr.lng != null &&
+    haversineKm({ lat: live.lat, lng: live.lng }, { lat: f.arr.lat, lng: f.arr.lng }) <= 15
+  ) {
+    return 'landed';
+  }
+
+  const arr = arrTimeMs(f);
+  if (arr != null && now >= arr) {
+    if (liveFresh && !live.onGround) return 'active';
+    return 'landed';
+  }
+  return f.status;
+}
+
 /** 端点的钟面时间；best = 实际 > 预计 > 计划 */
 export function endClock(end: FlightEnd, kind: 'scheduled' | 'best'): string {
   if (kind === 'scheduled') {
@@ -271,22 +315,25 @@ export function arrDelayMin(f: Flight): number {
   return delayOf(f.arr);
 }
 
-/** 是否处于飞行阶段（状态为 active，或时间上已在起降之间） */
+/** 是否处于飞行阶段（有效状态为 active，或时间上已在起降之间） */
 export function isAirborne(f: Flight, now: number): boolean {
-  if (f.status === 'active') return true;
-  if (f.status !== 'scheduled') return false;
+  const status = effectiveStatus(f, now);
+  if (status === 'active') return true;
+  if (status !== 'scheduled') return false;
   const d = depTimeMs(f);
   const a = arrTimeMs(f);
-  return d != null && a != null && now >= d && now <= a;
+  return d != null && a != null && now >= d && now < a;
 }
 
 /** 飞行进度 0-1；未起飞返回 0，无法判断返回 null */
 export function flightProgress(f: Flight, now: number): number | null {
-  if (f.status === 'landed') return 1;
-  if (f.status !== 'active') return 0;
+  const status = effectiveStatus(f, now);
+  if (status === 'landed') return 1;
+  if (status !== 'active' && status !== 'scheduled') return 0;
   const d = depTimeMs(f);
   const a = arrTimeMs(f);
-  if (d == null || a == null || a <= d) return null;
+  if (d == null || a == null || a <= d) return status === 'active' ? null : 0;
+  if (now < d) return 0;
   return clamp01((now - d) / (a - d));
 }
 
@@ -303,7 +350,7 @@ export interface StatusInfo {
 }
 
 export function statusInfo(f: Flight, now: number = Date.now()): StatusInfo {
-  switch (f.status) {
+  switch (effectiveStatus(f, now)) {
     case 'cancelled':
       return { text: '已取消', tone: 'bad' };
     case 'diverted':
@@ -330,7 +377,7 @@ export function statusInfo(f: Flight, now: number = Date.now()): StatusInfo {
 export function tripHint(f: Flight, now: number): string {
   const dep = depTimeMs(f);
   const arr = arrTimeMs(f);
-  switch (f.status) {
+  switch (effectiveStatus(f, now)) {
     case 'cancelled':
       return '航班已取消';
     case 'diverted':

@@ -153,7 +153,7 @@ export default function SettingsScreen() {
             onChange={(value) => void updateSettings({ autoRefreshMin: value })}
           />
           <Text style={styles.note}>
-            只在航班起飞前 6 小时到落地后 2 小时之间自动刷新；在飞行中的航班会另外每 45 秒更新一次位置（不消耗上面的额度）。下拉列表可手动刷新。
+            只在航班起飞前 6 小时到落地后 2 小时之间自动刷新；已过到达时间但状态还没确认落地的航班会补查一次。飞行中的航班会另外每 45 秒更新一次位置（不消耗上面的额度）。下拉列表可手动刷新。
           </Text>
           <Text style={styles.note}>
             OpenSky 实时位置今日剩余额度：

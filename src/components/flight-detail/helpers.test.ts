@@ -30,10 +30,12 @@ describe('pnrFor', () => {
 
 describe('boardingTag / shortDate / group / compass', () => {
   it('登机牌状态标签', () => {
-    expect(boardingTag(makeFlight({ status: 'landed' }))).toBe('FLOWN');
-    expect(boardingTag(makeFlight({ status: 'active' }))).toBe('IN THE AIR');
-    expect(boardingTag(makeFlight({ status: 'cancelled' }))).toBe('CHANGED');
-    expect(boardingTag(makeFlight())).toBe('UPCOMING');
+    expect(boardingTag(makeFlight({ status: 'landed' }), DEP)).toBe('FLOWN');
+    expect(boardingTag(makeFlight({ status: 'active' }), DEP + 60000)).toBe('IN THE AIR');
+    // 原始状态停留在 active、但已过到达时间时显示 FLOWN，不再 IN THE AIR
+    expect(boardingTag(makeFlight({ status: 'active' }), ARR + 60000)).toBe('FLOWN');
+    expect(boardingTag(makeFlight({ status: 'cancelled' }), DEP)).toBe('CHANGED');
+    expect(boardingTag(makeFlight(), DEP - 3600000)).toBe('UPCOMING');
   });
 
   it('短日期与千分位', () => {
