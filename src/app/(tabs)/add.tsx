@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { DatePicker } from '../../components/DatePicker';
 import { FlightCard } from '../../components/FlightCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { demoFlightFor } from '../../services/demo';
@@ -23,6 +24,8 @@ import {
   hasAirportCoords,
   routeDistanceKm,
 } from '../../services/manualFlight';
+import { aircraftModelName, normalizeRegistration } from '../../services/aircraft';
+import { fetchAircraftByRegistration } from '../../services/live';
 import { addDays, deviceToday, diffDays, formatDateLabel } from '../../services/time';
 import { useApp } from '../../state/AppContext';
 import { colors } from '../../theme';
@@ -61,6 +64,9 @@ export default function AddScreen() {
   const [arrIata, setArrIata] = useState('');
   const [depTime, setDepTime] = useState('');
   const [arrTime, setArrTime] = useState('');
+  const [registration, setRegistration] = useState('');
+  const [aircraftType, setAircraftType] = useState('');
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<Flight[]>([]);
@@ -151,6 +157,14 @@ export default function AddScreen() {
       setError('起降时间格式如 09:15，也可以留空');
       return;
     }
+    const reg = normalizeRegistration(registration);
+    if (registration.trim() && !reg) {
+      setError('注册号格式不对，例如 B-8632，也可以留空');
+      return;
+    }
+    // 填了注册号就顺手查飞机档案补全机型/运营方/照片，查不到不影响添加
+    const profile = reg ? await fetchAircraftByRegistration(reg) : null;
+    const typeCode = aircraftType.trim().toUpperCase() || profile?.typeCode || null;
     const flight = buildManualFlight({
       flightIata: code,
       date,
@@ -158,6 +172,19 @@ export default function AddScreen() {
       arrIata: arr,
       depTime,
       arrTime,
+      aircraft:
+        reg || typeCode
+          ? {
+              registration: reg,
+              typeCode,
+              modelText: profile?.modelText ?? aircraftModelName(typeCode),
+              manufacturer: profile?.manufacturer ?? null,
+              owner: profile?.owner ?? null,
+              originCountry: profile?.originCountry ?? null,
+              icao24: profile?.icao24 ?? null,
+              photoUrl: profile?.photoUrl ?? null,
+            }
+          : null,
     });
     const result = await addTrip(flight, dep);
     if (!result.ok) {
@@ -165,6 +192,8 @@ export default function AddScreen() {
       return;
     }
     setFlightNo('');
+    setRegistration('');
+    setAircraftType('');
     setAdded(`${code} 已加入足迹`);
   }
 
@@ -243,7 +272,10 @@ export default function AddScreen() {
           >
             <Text style={styles.stepText}>‹ 前一天</Text>
           </Pressable>
-          <Text style={styles.dateText}>{formatDateLabel(date)}</Text>
+          <Pressable onPress={() => setDatePickerOpen(true)} style={styles.dateBtn}>
+            <Text style={styles.dateText}>{formatDateLabel(date)}</Text>
+            <Text style={styles.dateHint}>点选年月日</Text>
+          </Pressable>
           <Pressable onPress={() => setDate(addDays(date, 1))} style={styles.stepBtn}>
             <Text style={styles.stepText}>后一天 ›</Text>
           </Pressable>
@@ -306,6 +338,38 @@ export default function AddScreen() {
                 />
               </View>
             </View>
+
+            <View style={styles.row}>
+              <View style={styles.col}>
+                <Text style={styles.label}>飞机注册号（可选）</Text>
+                <TextInput
+                  value={registration}
+                  onChangeText={setRegistration}
+                  placeholder="例如 B-8632"
+                  placeholderTextColor={colors.textFaint}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={10}
+                  style={styles.input}
+                />
+              </View>
+              <View style={styles.col}>
+                <Text style={styles.label}>机型代码（可选）</Text>
+                <TextInput
+                  value={aircraftType}
+                  onChangeText={setAircraftType}
+                  placeholder="例如 A21N"
+                  placeholderTextColor={colors.textFaint}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  maxLength={4}
+                  style={styles.input}
+                />
+              </View>
+            </View>
+            <Text style={styles.hint}>
+              填注册号会自动补全机型、运营航司和飞机照片；机型代码如 A320、B738、A359。
+            </Text>
 
             <Text style={styles.hint}>
               {manualKm != null
@@ -374,6 +438,13 @@ export default function AddScreen() {
           </Text>
         ) : null}
       </ScrollView>
+      <DatePicker
+        visible={datePickerOpen}
+        value={date}
+        minDate={mode === 'search' ? addDays(today, -1) : undefined}
+        onClose={() => setDatePickerOpen(false)}
+        onSelect={setDate}
+      />
     </SafeAreaView>
   );
 }
@@ -430,7 +501,17 @@ const styles = StyleSheet.create({
   stepBtn: { paddingVertical: 8, paddingHorizontal: 4 },
   stepDisabled: { opacity: 0.35 },
   stepText: { color: colors.info, fontSize: 14, fontWeight: '600' },
+  dateBtn: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   dateText: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  dateHint: { color: colors.accent, fontSize: 11, fontWeight: '700', marginTop: 2 },
   primary: {
     backgroundColor: colors.accent,
     borderRadius: 14,

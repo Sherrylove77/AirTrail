@@ -1,4 +1,4 @@
-import type { AirportRef, Flight, FlightEnd, FlightStatus } from '../types';
+import type { AircraftInfo, AirportRef, Flight, FlightEnd, FlightStatus } from '../types';
 import { getAirport } from './airports';
 import { haversineKm } from './geo';
 import { deviceToday, wallClockToMinutes } from './time';
@@ -27,6 +27,8 @@ export interface ManualFlightInput {
   depTime?: string | null;
   /** 落地当地时间 "HH:mm"，可省略 */
   arrTime?: string | null;
+  /** 飞机信息（注册号/机型等），可省略 */
+  aircraft?: AircraftInfo | null;
 }
 
 /** 机场三字码是否在机场库中（有坐标才计入足迹） */
@@ -102,7 +104,7 @@ export function buildManualFlight(input: ManualFlightInput, now: number = Date.n
     arr: endAt(getAirport(arrIata) ?? { iata: arrIata }, arrMs, status),
     durationMin,
     live: null,
-    aircraft: null,
+    aircraft: input.aircraft ?? null,
     source: 'manual',
     fetchedAt: now,
   };

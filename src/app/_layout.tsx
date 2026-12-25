@@ -20,6 +20,10 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="flight/[id]" options={{ title: '航班详情' }} />
           <Stack.Screen name="passport" options={{ title: '护照与签证' }} />
+          <Stack.Screen name="stats/mileage" options={{ title: '飞行里程' }} />
+          <Stack.Screen name="stats/airports" options={{ title: '到访机场' }} />
+          <Stack.Screen name="stats/airport/[iata]" options={{ title: '机场详情' }} />
+          <Stack.Screen name="stats/airlines" options={{ title: '常飞航司' }} />
         </Stack>
       </AppProvider>
     </SafeAreaProvider>

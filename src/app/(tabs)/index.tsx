@@ -247,15 +247,31 @@ export default function TripsScreen() {
               ) : null}
 
               <KpiRow>
-                <Kpi value={`${footprint.upcomingCount}`} label="待飞" accent={colors.accentTeal} />
-                <Kpi value={`${footprint.completedCount}`} label="已飞" accent={colors.ok} />
+                <Kpi
+                  value={`${footprint.upcomingCount}`}
+                  label="待飞"
+                  accent={colors.accentTeal}
+                  onPress={() => setFilter('upcoming')}
+                />
+                <Kpi
+                  value={`${footprint.completedCount}`}
+                  label="已飞"
+                  accent={colors.ok}
+                  onPress={() => setFilter('done')}
+                />
                 <Kpi
                   value={formatKm(footprint.totalKm)}
                   label="里程 km"
                   accent={colors.accent}
                   hint={footprint.longest ? `最远 ${footprint.longest.from}→${footprint.longest.to}` : undefined}
+                  onPress={() => router.push('/stats/mileage')}
                 />
-                <Kpi value={`${footprint.airportCount}`} label="机场" accent={colors.accentViolet} />
+                <Kpi
+                  value={`${footprint.airportCount}`}
+                  label="机场"
+                  accent={colors.accentViolet}
+                  onPress={() => router.push('/stats/airports')}
+                />
               </KpiRow>
 
               <Chips options={FILTERS} value={filter} onChange={setFilter} />

@@ -154,3 +154,63 @@ export function completedTrips(trips: Trip[], now: number = Date.now()): Trip[] 
     .filter((t) => t.flight && isCompleted(t, now))
     .sort((a, b) => (arrTimeMs(b.flight!) ?? 0) - (arrTimeMs(a.flight!) ?? 0));
 }
+
+/** 单段航班的大圆距离（公里），坐标缺失返回 null。 */
+export function flightKm(trip: Trip): number | null {
+  const f = trip.flight;
+  if (!f || f.dep.lat == null || f.dep.lng == null || f.arr.lat == null || f.arr.lng == null) {
+    return null;
+  }
+  return Math.round(
+    haversineKm({ lat: f.dep.lat, lng: f.dep.lng }, { lat: f.arr.lat, lng: f.arr.lng }),
+  );
+}
+
+export interface YearMileage {
+  year: number;
+  km: number;
+  count: number;
+}
+
+/** 按年份汇总里程与段数，年份倒序。 */
+export function mileageByYear(trips: Trip[]): YearMileage[] {
+  const map = new Map<number, YearMileage>();
+  for (const trip of trips) {
+    const km = flightKm(trip);
+    if (km == null) continue;
+    const year = Number(trip.date.slice(0, 4));
+    const item = map.get(year) ?? { year, km: 0, count: 0 };
+    item.km += km;
+    item.count += 1;
+    map.set(year, item);
+  }
+  return [...map.values()].sort((a, b) => b.year - a.year);
+}
+
+export interface RouteStat {
+  key: string;
+  from: string;
+  to: string;
+  count: number;
+  km: number;
+}
+
+/** 按航线（出发→到达）汇总段数与单段里程，段数倒序。 */
+export function routeStats(trips: Trip[]): RouteStat[] {
+  const map = new Map<string, RouteStat>();
+  for (const trip of trips) {
+    const f = trip.flight;
+    if (!f) continue;
+    const key = `${f.dep.iata}→${f.arr.iata}`;
+    const item = map.get(key) ?? {
+      key,
+      from: f.dep.iata,
+      to: f.arr.iata,
+      count: 0,
+      km: flightKm(trip) ?? 0,
+    };
+    item.count += 1;
+    map.set(key, item);
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || b.km - a.km);
+}

@@ -59,6 +59,12 @@ export interface AircraftInfo {
   icao24?: string | null;
   /** 注册国籍（OpenSky 提供） */
   originCountry?: string | null;
+  /** 制造商（adsbdb 按注册号补全） */
+  manufacturer?: string | null;
+  /** 注册运营方（adsbdb 按注册号补全） */
+  owner?: string | null;
+  /** 飞机照片 URL（adsbdb 提供） */
+  photoUrl?: string | null;
 }
 
 export interface Flight {

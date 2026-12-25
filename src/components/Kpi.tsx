@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../theme';
 import { Gradient } from './Gradient';
 
@@ -10,6 +10,7 @@ export function Kpi({
   hint,
   accent,
   gradient,
+  onPress,
 }: {
   value: string;
   label: string;
@@ -18,6 +19,8 @@ export function Kpi({
   accent?: string;
   /** 用渐变做底（用于首屏重点指标） */
   gradient?: boolean;
+  /** 点进二级详情页 */
+  onPress?: () => void;
 }) {
   const body = (
     <>
@@ -37,18 +40,26 @@ export function Kpi({
       ) : null}
     </>
   );
-  if (gradient) {
-    return (
-      <Gradient name="night" style={styles.kpi}>
-        {body}
-      </Gradient>
-    );
-  }
-  return (
+  const inner = gradient ? (
+    <Gradient name="night" style={styles.kpi}>
+      {body}
+      {onPress ? <Text style={[styles.chevron, styles.chevronOnDark]}>›</Text> : null}
+    </Gradient>
+  ) : (
     <View style={styles.kpi}>
       {accent ? <View style={[styles.bar, { backgroundColor: accent }]} /> : null}
       {body}
+      {onPress ? <Text style={styles.chevron}>›</Text> : null}
     </View>
+  );
+  if (!onPress) return inner;
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.kpiPress, pressed ? styles.pressed : null]}
+    >
+      {inner}
+    </Pressable>
   );
 }
 
@@ -64,6 +75,7 @@ export function RankBar({
   value,
   ratio,
   color = colors.accent,
+  onPress,
 }: {
   rank: number;
   label: string;
@@ -71,9 +83,10 @@ export function RankBar({
   /** 0-1，用于条形宽度 */
   ratio: number;
   color?: string;
+  onPress?: () => void;
 }) {
   const width = `${Math.max(6, Math.min(100, ratio * 100))}%` as const;
-  return (
+  const body = (
     <View style={styles.rank}>
       <Text style={styles.rankNo}>{rank}</Text>
       <View style={styles.rankBody}>
@@ -87,11 +100,30 @@ export function RankBar({
           <View style={[styles.rankFill, { width, backgroundColor: color }]} />
         </View>
       </View>
+      {onPress ? <Text style={styles.rankChevron}>›</Text> : null}
     </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => (pressed ? styles.pressed : null)}>
+      {body}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  kpiPress: { flex: 1 },
+  pressed: { opacity: 0.85 },
+  chevron: {
+    position: 'absolute',
+    top: 8,
+    right: 10,
+    color: colors.textFaint,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  chevronOnDark: { color: 'rgba(255,255,255,0.7)' },
+  rankChevron: { color: colors.textFaint, fontSize: 16, fontWeight: '800', marginLeft: 6 },
   kpi: {
     flex: 1,
     backgroundColor: colors.surfaceAlt,

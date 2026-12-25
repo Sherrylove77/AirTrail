@@ -189,13 +189,13 @@ export function buildFootprintHtml(data: FootprintData): string {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <style>
-html,body,#m{margin:0;height:100%;background:#F5F2EA;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
-#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5E6B62;font-size:13px;padding:16px;text-align:center}
-.leaflet-container{background:#F5F2EA}
-.leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#8B968C!important;font-size:9px!important}
-.leaflet-control-attribution a{color:#5E6B62!important}
-.fp-label{color:#122019;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 0 5px #FFFFFF,0 0 5px #FFFFFF;white-space:nowrap;text-align:center}
-.fp-label small{display:block;font-weight:600;color:#C08A2E;font-size:9px}
+html,body,#m{margin:0;height:100%;background:#0C2B22;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.75);font-size:13px;padding:16px;text-align:center}
+.leaflet-container{background:#0C2B22}
+.leaflet-control-attribution{background:rgba(12,43,34,.72)!important;color:rgba(255,255,255,.55)!important;font-size:9px!important}
+.leaflet-control-attribution a{color:rgba(255,255,255,.55)!important}
+.fp-label{color:#FFFFFF;font-size:10px;font-weight:800;letter-spacing:.5px;text-shadow:0 0 5px #0C2B22,0 0 5px #0C2B22;white-space:nowrap;text-align:center}
+.fp-label small{display:block;font-weight:600;color:#E8B65A;font-size:9px}
 </style>
 </head>
 <body>
@@ -204,8 +204,8 @@ html,body,#m{margin:0;height:100%;background:#F5F2EA;font-family:-apple-system,B
 <script>
 var DATA = ${payload};
 var CDNS = ${JSON.stringify(LEAFLET_CDNS)};
-var TILE_BASE = ${JSON.stringify(TILE_BASE)};
-var TILE_LABELS = ${JSON.stringify(TILE_LABELS)};
+var TILE_BASE = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+var TILE_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
 
 function fail(text) {
   var msg = document.getElementById('msg');
@@ -259,12 +259,12 @@ function init() {
   DATA.routes.forEach(function (r) {
     var path = greatCircle(r.from, r.to, 80);
     var ll = path.map(function (p) { return [p[0], p[1]]; });
-    L.polyline(ll, { color: '#D9714B', weight: 2, opacity: 0.5 }).addTo(map);
+    L.polyline(ll, { color: '#E8B65A', weight: 2, opacity: 0.85 }).addTo(map);
   });
   DATA.airports.forEach(function (ap) {
     var r = 4 + Math.min(8, (ap.visits - 1) * 1.6);
     L.circleMarker([ap.lat, ap.lng], {
-      radius: r, color: '#FFFFFF', weight: 2, fillColor: '#C08A2E', fillOpacity: 0.95,
+      radius: r, color: '#0C2B22', weight: 2, fillColor: '#E8B65A', fillOpacity: 0.95,
     }).addTo(map);
     var label = ap.iata + (ap.visits > 1 ? '<small>×' + ap.visits + '</small>' : '');
     L.marker([ap.lat, ap.lng], {

@@ -55,8 +55,16 @@ function mrzHolder(name: string): string {
   return cleaned || 'AIRTRAIL';
 }
 
-function CardKpi({ value, label }: { value: string; label: string }) {
-  return (
+function CardKpi({
+  value,
+  label,
+  onPress,
+}: {
+  value: string;
+  label: string;
+  onPress?: () => void;
+}) {
+  const body = (
     <View style={styles.cardKpi}>
       <Text
         style={styles.cardKpiLabel}
@@ -68,8 +76,18 @@ function CardKpi({ value, label }: { value: string; label: string }) {
       </Text>
       <Text style={styles.cardKpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
         {value}
+        {onPress ? <Text style={styles.cardKpiChevron}> ›</Text> : null}
       </Text>
     </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.cardKpiPress, pressed ? styles.pressed : null]}
+    >
+      {body}
+    </Pressable>
   );
 }
 
@@ -232,7 +250,7 @@ export default function FootprintScreen() {
         <View style={styles.card}>
           <FootprintMap data={mapData} height={188} rounded={false} bordered={false} />
           <View style={styles.cardBody}>
-            <FlagRow countries={fp.countries.map((c) => c.code)} />
+            <FlagRow countries={fp.countries.map((c) => c.code)} itemStyle={styles.flagOnDark} />
             <View style={styles.cardHead}>
               <View style={styles.cardHeadText}>
                 <Text style={styles.cardTitle}>MY FLIGHTS</Text>
@@ -244,14 +262,27 @@ export default function FootprintScreen() {
                 <Ionicons name="airplane" size={18} color={colors.accent} />
               </View>
             </View>
+            <View style={styles.cardDivider} />
             <View style={styles.cardKpiRow}>
               <CardKpi value={`${fp.flightCount}`} label="FLIGHTS 航班" />
-              <CardKpi value={formatKm(fp.totalKm)} label="DISTANCE 里程 km" />
+              <CardKpi
+                value={formatKm(fp.totalKm)}
+                label="DISTANCE 里程 km"
+                onPress={() => router.push('/stats/mileage')}
+              />
             </View>
             <View style={styles.cardKpiRow}>
               <CardKpi value={`${Math.round(fp.totalMinutes / 60)}h`} label="IN THE AIR 时长" />
-              <CardKpi value={`${fp.airportCount}`} label="AIRPORTS 机场" />
-              <CardKpi value={`${fp.airlines.length}`} label="AIRLINES 航司" />
+              <CardKpi
+                value={`${fp.airportCount}`}
+                label="AIRPORTS 机场"
+                onPress={() => router.push('/stats/airports')}
+              />
+              <CardKpi
+                value={`${fp.airlines.length}`}
+                label="AIRLINES 航司"
+                onPress={() => router.push('/stats/airlines')}
+              />
             </View>
             <MrzStrip lines={mrzLines} />
           </View>
@@ -288,6 +319,13 @@ export default function FootprintScreen() {
                 value={item.value}
                 ratio={item.ratio}
                 color={PALETTE[i % PALETTE.length]}
+                onPress={
+                  metric === 'airport'
+                    ? () => router.push(`/stats/airport/${item.key}`)
+                    : metric === 'airline'
+                      ? () => router.push('/stats/airlines')
+                      : undefined
+                }
               />
             ))}
           </Section>
@@ -360,39 +398,46 @@ const styles = StyleSheet.create({
   passportBtnText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   yearRow: { marginBottom: 14 },
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#0E3327',
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: 'hidden',
     marginBottom: 14,
   },
+  cardDivider: {
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  pressed: { opacity: 0.85 },
+  flagOnDark: { backgroundColor: 'rgba(255,255,255,0.14)', borderColor: '#0E3327' },
+  cardKpiPress: { flex: 1 },
+  cardKpiChevron: { color: '#E8B65A', fontSize: 18, fontWeight: '800' },
   cardBody: { padding: 16, paddingTop: 14, gap: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardHeadText: { flex: 1 },
-  cardTitle: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: 1.5 },
-  cardSub: { color: colors.textDim, fontSize: 11, letterSpacing: 1, marginTop: 4 },
+  cardTitle: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', letterSpacing: 1.5 },
+  cardSub: { color: 'rgba(255,255,255,0.65)', fontSize: 11, letterSpacing: 1, marginTop: 4 },
   cardSeal: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: colors.surfaceHi,
+    backgroundColor: 'rgba(255,255,255,0.10)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(232,182,90,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardKpiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   cardKpi: { flex: 1, minWidth: 0 },
   cardKpiLabel: {
-    color: colors.textFaint,
+    color: 'rgba(255,255,255,0.6)',
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.8,
     lineHeight: 14,
   },
   cardKpiValue: {
-    color: colors.text,
+    color: '#FFFFFF',
     fontSize: 26,
     fontWeight: '800',
     letterSpacing: 0.3,

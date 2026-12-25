@@ -238,3 +238,51 @@ export async function lookupAircraft(icao24: string): Promise<AircraftEnrichment
   aircraftCache.set(hex, result);
   return result;
 }
+
+export interface AircraftProfile {
+  registration: string | null;
+  typeCode: string | null;
+  /** adsbdb 的具体型号，如 A320 232SL */
+  modelText: string | null;
+  manufacturer: string | null;
+  owner: string | null;
+  originCountry: string | null;
+  icao24: string | null;
+  photoUrl: string | null;
+}
+
+const profileCache = new Map<string, AircraftProfile | null>();
+
+/**
+ * 按注册号查飞机档案（adsbdb，免费无 Key）：机型、制造商、运营方、照片。
+ * 查不到或网络失败返回 null，不抛错。
+ */
+export async function fetchAircraftByRegistration(
+  registration: string,
+): Promise<AircraftProfile | null> {
+  const reg = registration.trim().toUpperCase();
+  if (!reg) return null;
+  if (profileCache.has(reg)) return profileCache.get(reg) ?? null;
+  let result: AircraftProfile | null = null;
+  try {
+    const json = await getJson(`https://api.adsbdb.com/v0/aircraft/${encodeURIComponent(reg)}`);
+    const ac = json?.response?.aircraft;
+    if (ac) {
+      const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+      result = {
+        registration: str(ac.registration) ?? reg,
+        typeCode: str(ac.icao_type),
+        modelText: str(ac.type),
+        manufacturer: str(ac.manufacturer),
+        owner: str(ac.registered_owner),
+        originCountry: str(ac.registered_owner_country_name),
+        icao24: str(ac.mode_s)?.toLowerCase() ?? null,
+        photoUrl: str(ac.url_photo_thumbnail) ?? str(ac.url_photo),
+      };
+    }
+  } catch {
+    result = null;
+  }
+  profileCache.set(reg, result);
+  return result;
+}

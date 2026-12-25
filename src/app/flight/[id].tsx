@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { AirlineBadge } from '../../components/AirlineBadge';
 import { BoardingPass } from '../../components/flight-detail/BoardingPass';
 import { buildRows, compass, group, REMINDER_OPTIONS } from '../../components/flight-detail/helpers';
@@ -22,7 +22,13 @@ import {
   tripHint,
 } from '../../services/flightModel';
 import { haversineKm } from '../../services/geo';
-import { locateByRegistration, type RegistrationLocate } from '../../services/live';
+import { aircraftModelName } from '../../services/aircraft';
+import {
+  fetchAircraftByRegistration,
+  locateByRegistration,
+  type AircraftProfile,
+  type RegistrationLocate,
+} from '../../services/live';
 import { toMapFlight } from '../../services/mapData';
 import { predictDelay } from '../../services/predict';
 import { buildShareText } from '../../services/share';
@@ -54,6 +60,7 @@ export default function FlightDetailScreen() {
   const [related, setRelated] = useState<RegistrationLocate | null>(null);
   const [relatedBusy, setRelatedBusy] = useState(false);
   const [relatedErr, setRelatedErr] = useState<string | null>(null);
+  const [profile, setProfile] = useState<AircraftProfile | null>(null);
 
   useEffect(() => {
     if (trip) void locate(trip.id);
@@ -80,6 +87,19 @@ export default function FlightDetailScreen() {
       alive = false;
     };
   }, [depLat, depLng, arrLat, arrLng]);
+
+  const registrationEarly = f?.aircraft?.registration ?? null;
+  useEffect(() => {
+    if (!registrationEarly) return;
+    let alive = true;
+    // 按注册号补全飞机档案：机型、制造商、运营方、照片（adsbdb）
+    void fetchAircraftByRegistration(registrationEarly).then((p) => {
+      if (alive) setProfile(p);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [registrationEarly]);
 
   const mapFlight = useMemo(
     () => (trip && f ? toMapFlight(trip.id, f, now, trip.trace) : null),
@@ -388,10 +408,34 @@ export default function FlightDetailScreen() {
               value={`${f.codeshare.airlineName ?? ''} ${f.codeshare.flightIata}`.trim()}
             />
           ) : null}
-          <InfoRow label="机型" value={aircraft?.modelText ?? aircraft?.typeCode ?? '数据源未提供'} />
+          {profile?.photoUrl ?? aircraft?.photoUrl ? (
+            <Image
+              source={{ uri: (profile?.photoUrl ?? aircraft?.photoUrl) as string }}
+              style={styles.planePhoto}
+              resizeMode="cover"
+            />
+          ) : null}
+          <InfoRow
+            label="机型"
+            value={
+              aircraft?.modelText ??
+              profile?.modelText ??
+              aircraftModelName(aircraft?.typeCode ?? profile?.typeCode) ??
+              '数据源未提供'
+            }
+          />
           <InfoRow label="注册号" value={registration ?? '数据源未提供'} />
-          <InfoRow label="ICAO24" value={aircraft?.icao24 ?? '—'} />
-          <InfoRow label="注册国籍" value={aircraft?.originCountry ?? '—'} />
+          {aircraft?.manufacturer ?? profile?.manufacturer ? (
+            <InfoRow label="制造商" value={(aircraft?.manufacturer ?? profile?.manufacturer) as string} />
+          ) : null}
+          {aircraft?.owner ?? profile?.owner ? (
+            <InfoRow label="运营方" value={(aircraft?.owner ?? profile?.owner) as string} />
+          ) : null}
+          <InfoRow label="ICAO24" value={aircraft?.icao24 ?? profile?.icao24 ?? '—'} />
+          <InfoRow
+            label="注册国籍"
+            value={aircraft?.originCountry ?? profile?.originCountry ?? '—'}
+          />
           <InfoRow label="应答机" value={live?.squawk ?? '—'} />
 
           {registration ? (
@@ -553,6 +597,13 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: 8, marginBottom: 10, marginTop: 8 },
   distance: { color: colors.textDim, fontSize: 13, marginBottom: 10 },
   dim: { color: colors.textFaint, fontSize: 12, lineHeight: 18, marginBottom: 8 },
+  planePhoto: {
+    width: '100%',
+    height: 170,
+    borderRadius: radius.md,
+    marginBottom: 10,
+    backgroundColor: colors.surfaceAlt,
+  },
   trackBtn: {
     flexDirection: 'row',
     alignItems: 'center',
