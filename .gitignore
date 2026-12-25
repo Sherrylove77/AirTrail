@@ -48,3 +48,7 @@ coverage/
 /ios
 /android
 expo.log 
+ 
+# HarmonyOS spike workspace (local only, kept for future port) 
+harmony-spike/ 
+.npm-cache-spike/ 
