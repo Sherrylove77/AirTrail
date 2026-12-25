@@ -15,6 +15,7 @@ import { DatePicker } from '../components/DatePicker';
 import { Chips } from '../components/Section';
 import { MrzStrip } from '../components/TravelDocs';
 import { countryName, flagEmoji } from '../services/airports';
+import { checkPassport, checkVisa, docStatusHint } from '../services/docCompliance';
 import { useApp } from '../state/AppContext';
 import { colors, radius } from '../theme';
 import type { PassportDoc, VisaDoc } from '../types';
@@ -234,8 +235,37 @@ export default function PassportScreen() {
   const [expiryDate, setExpiryDate] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [ackedWarnings, setAckedWarnings] = useState<string | null>(null);
 
   const stamped = useMemo(() => visas.filter((v) => v.kind === 'stamp').length, [visas]);
+
+  const formIssues = useMemo(
+    () =>
+      tab === 'passport'
+        ? checkPassport({
+            country,
+            kind,
+            holderName: holder.trim() || undefined,
+            number: number.trim() || undefined,
+            placeOfIssue: place.trim() || undefined,
+            validUntil: validUntil.trim() || undefined,
+          })
+        : checkVisa({
+            country,
+            kind: 'visa',
+            category:
+              (category === '其他' ? categoryCustom.trim() : category.trim()) || undefined,
+            entries,
+            number: number.trim() || undefined,
+            issueDate: issueDate.trim() || undefined,
+            expiryDate: expiryDate.trim() || undefined,
+            note: note.trim() || undefined,
+          }),
+    [tab, country, kind, holder, number, place, validUntil, category, categoryCustom, entries, issueDate, expiryDate, note],
+  );
+  const formErrors = formIssues.filter((i) => i.level === 'error');
+  const formWarnings = formIssues.filter((i) => i.level === 'warning');
+  const warningsKey = formWarnings.map((i) => i.message).join('|');
 
   function startEditPassport(doc: PassportDoc) {
     setTab('passport');
@@ -287,6 +317,15 @@ export default function PassportScreen() {
   }
 
   async function onSave() {
+    if (formErrors.length > 0) {
+      setError(`合规筛查未通过：${formErrors[0].message}`);
+      return;
+    }
+    if (formWarnings.length > 0 && ackedWarnings !== warningsKey) {
+      setAckedWarnings(warningsKey);
+      setError('合规筛查有提醒（见下方），确认无误后再次点保存');
+      return;
+    }
     const code = normalizeCountry(country);
     if (code.length !== 2) {
       setError('请选择国家 / 地区');
@@ -474,9 +513,30 @@ export default function PassportScreen() {
               </>
             )}
 
+            {formIssues.length > 0 ? (
+              <View style={styles.issues}>
+                <Text style={styles.issuesTitle}>合规筛查</Text>
+                {formIssues.map((issue, i) => (
+                  <Text
+                    key={`${issue.field}-${i}`}
+                    style={issue.level === 'error' ? styles.issueError : styles.issueWarning}
+                  >
+                    {issue.level === 'error' ? '✕' : '⚠'} {issue.message}
+                  </Text>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.compliant}>✓ 合规筛查通过</Text>
+            )}
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <Pressable onPress={() => void onSave()} style={styles.saveBtn}>
-              <Text style={styles.saveBtnText}>{editingId ? '保存修改' : '保存到本机'}</Text>
+              <Text style={styles.saveBtnText}>
+              {formWarnings.length > 0 && ackedWarnings === warningsKey
+                ? '确认提醒，仍要保存'
+                : editingId
+                  ? '保存修改'
+                  : '保存到本机'}
+            </Text>
             </Pressable>
           </View>
         ) : null}
@@ -486,6 +546,9 @@ export default function PassportScreen() {
             passports.map((doc) => (
               <View key={doc.id} style={styles.cardWrap}>
                 <PassportCard doc={doc} />
+                {docStatusHint(checkPassport(doc)) ? (
+                  <Text style={styles.cardHint}>⚠ {docStatusHint(checkPassport(doc))}</Text>
+                ) : null}
                 <View style={styles.cardActions}>
                   <Pressable onPress={() => startEditPassport(doc)} style={styles.editBtn}>
                     <Ionicons name="create-outline" size={13} color={colors.accent} />
@@ -505,6 +568,9 @@ export default function PassportScreen() {
           visas.map((doc) => (
             <View key={doc.id} style={styles.visaWrap}>
               <VisaCard doc={doc} />
+              {docStatusHint(checkVisa(doc)) ? (
+                <Text style={styles.cardHint}>⚠ {docStatusHint(checkVisa(doc))}</Text>
+              ) : null}
               <View style={styles.cardActions}>
                 <Pressable onPress={() => startEditVisa(doc)} style={styles.editBtn}>
                   <Ionicons name="create-outline" size={13} color={colors.accent} />
@@ -530,6 +596,15 @@ export default function PassportScreen() {
 }
 
 const styles = StyleSheet.create({
+  issues: {
+    marginTop: 14, padding: 12, borderRadius: radius.sm,
+    backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, gap: 5,
+  },
+  issuesTitle: { color: colors.text, fontSize: 13, fontWeight: '800', marginBottom: 2 },
+  issueError: { color: colors.bad, fontSize: 13, lineHeight: 18 },
+  issueWarning: { color: colors.warn, fontSize: 13, lineHeight: 18 },
+  compliant: { color: colors.ok, fontSize: 13, fontWeight: '700', marginTop: 14 },
+  cardHint: { color: colors.warn, fontSize: 12.5, fontWeight: '600', marginTop: 6 },
   dateField: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border,
