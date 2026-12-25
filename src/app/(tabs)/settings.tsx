@@ -218,7 +218,7 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 32 },
   status: { color: colors.text, fontSize: 14, fontWeight: '600', marginBottom: 10 },
   input: {
     backgroundColor: colors.surfaceAlt,

@@ -99,8 +99,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   actionText: { color: colors.bgDeep, fontSize: 14, fontWeight: '800' },
-  list: { flex: 1 },
-  listContent: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 10 },
+  list: { width: '100%', maxWidth: 860, alignSelf: 'center', flex: 1 },
+  listContent: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 10 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

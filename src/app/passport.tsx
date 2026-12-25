@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6 },
   editText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingBottom: 40 },
+  content: { width: '100%', maxWidth: 860, alignSelf: 'center', padding: 20, paddingBottom: 40 },
   stats: { flexDirection: 'row', gap: 10, marginBottom: 14 },
   statCell: {
     flex: 1,

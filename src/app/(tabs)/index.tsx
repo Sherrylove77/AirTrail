@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   },
   bannerText: { color: colors.textDim, fontSize: 13, lineHeight: 18, flex: 1 },
   loading: { marginTop: 40 },
-  list: { paddingHorizontal: 20, paddingBottom: 24 },
+  list: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 24 },
   sectionTitle: {
     color: colors.textDim,
     fontSize: 13,

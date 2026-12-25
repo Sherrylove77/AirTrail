@@ -145,7 +145,7 @@ export default function MileageScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 },
+  content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 },
   hero: {
     borderRadius: radius.lg,
     padding: 18,

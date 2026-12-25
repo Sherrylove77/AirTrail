@@ -423,7 +423,7 @@ export default function FootprintScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 32 },
   passportBtn: {
     flexDirection: 'row',
     alignItems: 'center',

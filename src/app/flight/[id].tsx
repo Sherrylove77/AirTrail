@@ -548,7 +548,7 @@ export default function FlightDetailScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 20, paddingBottom: 40 },
+  content: { width: '100%', maxWidth: 860, alignSelf: 'center', padding: 20, paddingBottom: 40 },
   shareBtn: {
     flexDirection: 'row',
     alignItems: 'center',

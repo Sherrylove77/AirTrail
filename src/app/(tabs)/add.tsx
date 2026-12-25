@@ -451,7 +451,7 @@ export default function AddScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
+  content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
   modeRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
   modeChip: {
     flex: 1,
