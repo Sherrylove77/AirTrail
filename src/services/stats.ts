@@ -1,4 +1,5 @@
 import type { Trip } from '../types';
+import { aircraftModelName } from './aircraft';
 import { getAirport } from './airports';
 import { arrTimeMs } from './flightModel';
 import { haversineKm } from './geo';
@@ -26,6 +27,14 @@ export interface AirlineVisit {
   count: number;
 }
 
+export interface AircraftTypeVisit {
+  code: string;
+  name: string;
+  count: number;
+  /** 占已知机型段数的比例 0-1 */
+  share: number;
+}
+
 export interface RouteLine {
   from: { iata: string; lat: number; lng: number };
   to: { iata: string; lat: number; lng: number };
@@ -40,6 +49,9 @@ export interface FootprintStats {
   airportCount: number;
   countryCount: number;
   airlines: AirlineVisit[];
+  aircraftTypes: AircraftTypeVisit[];
+  /** 机型未知的段数 */
+  aircraftUnknown: number;
   countries: CountryVisit[];
   airports: AirportVisit[];
   routes: RouteLine[];
@@ -60,6 +72,8 @@ export function computeFootprint(trips: Trip[], now: number = Date.now()): Footp
   const airports = new Map<string, AirportVisit>();
   const countries = new Map<string, Set<string>>();
   const airlines = new Map<string, AirlineVisit>();
+  const aircraftTypes = new Map<string, { code: string; name: string; count: number }>();
+  let aircraftUnknown = 0;
   const routes: RouteLine[] = [];
   let totalKm = 0;
   let totalMinutes = 0;
@@ -110,6 +124,16 @@ export function computeFootprint(trips: Trip[], now: number = Date.now()): Footp
       airlines.set(f.airlineIata, a);
     }
 
+    const typeCode = f.aircraft?.typeCode?.trim().toUpperCase();
+    if (typeCode) {
+      const name = f.aircraft?.modelText ?? aircraftModelName(typeCode) ?? typeCode;
+      const entry = aircraftTypes.get(name) ?? { code: typeCode, name, count: 0 };
+      entry.count += 1;
+      aircraftTypes.set(name, entry);
+    } else {
+      aircraftUnknown += 1;
+    }
+
     if (f.dep.lat != null && f.dep.lng != null && f.arr.lat != null && f.arr.lng != null) {
       const km = haversineKm(
         { lat: f.dep.lat, lng: f.dep.lng },
@@ -137,6 +161,13 @@ export function computeFootprint(trips: Trip[], now: number = Date.now()): Footp
     airportCount: airports.size,
     countryCount: countries.size,
     airlines: [...airlines.values()].sort((a, b) => b.count - a.count),
+    aircraftTypes: (() => {
+      const known = [...aircraftTypes.values()].reduce((sum, e) => sum + e.count, 0);
+      return [...aircraftTypes.values()]
+        .sort((a, b) => b.count - a.count)
+        .map((e) => ({ ...e, share: known > 0 ? e.count / known : 0 }));
+    })(),
+    aircraftUnknown,
     countries: [...countries.entries()]
       .map(([code, set]) => ({ code, name: code, airports: set.size }))
       .sort((a, b) => b.airports - a.airports),

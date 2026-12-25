@@ -39,8 +39,8 @@ describe('airport country data', () => {
 
 describe('airlineLogoUrl', () => {
   it('builds logo URL from IATA code', () => {
-    expect(airlineLogoUrl('CA')).toBe('https://pics.avs.io/200/200/CA.png');
-    expect(airlineLogoUrl('3u')).toBe('https://pics.avs.io/200/200/3U.png');
+    expect(airlineLogoUrl('CA')).toBe('https://www.gstatic.com/flights/airline_logos/70px/CA.png');
+    expect(airlineLogoUrl('3u')).toBe('https://www.gstatic.com/flights/airline_logos/70px/3U.png');
   });
 
   it('returns null for invalid codes', () => {

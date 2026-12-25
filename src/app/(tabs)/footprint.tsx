@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AircraftImage } from '../../components/AircraftImage';
 import { Donut, DonutLegend, type DonutSlice } from '../../components/Donut';
 import { FootprintMap } from '../../components/FootprintMap';
 import { RankBar } from '../../components/Kpi';
@@ -309,6 +310,45 @@ export default function FootprintScreen() {
           )}
         </Section>
 
+
+        <Section title="机型占比" accent={colors.accentTeal}>
+          {fp.aircraftTypes.length > 0 ? (
+            <>
+              {fp.aircraftTypes.slice(0, 8).map((t, i) => (
+                <View key={t.name} style={styles.typeRow}>
+                  <AircraftImage typeCode={t.code} modelText={t.name} width={64} height={42} />
+                  <View style={styles.typeMain}>
+                    <View style={styles.typeHead}>
+                      <Text style={styles.typeName} numberOfLines={1}>{t.name}</Text>
+                      <Text style={styles.typeCount}>
+                        {t.count} 段 · {Math.round(t.share * 100)}%
+                      </Text>
+                    </View>
+                    <View style={styles.typeTrack}>
+                      <View
+                        style={[
+                          styles.typeFill,
+                          {
+                            width: `${Math.max(4, Math.round(t.share * 100))}%`,
+                            backgroundColor: PALETTE[i % PALETTE.length],
+                          },
+                        ]}
+                      />
+                    </View>
+                  </View>
+                </View>
+              ))}
+              {fp.aircraftUnknown > 0 ? (
+                <Text style={styles.dim}>
+                  另有 {fp.aircraftUnknown} 段机型未知（数据源未提供），未计入占比
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <Text style={styles.dim}>暂无机型数据，手动添加航班时填写机型代码即可统计</Text>
+          )}
+        </Section>
+
         {rankItems.length > 0 ? (
           <Section title={METRIC_TITLE[metric]} accent={colors.accent}>
             {rankItems.map((item, i) => (
@@ -463,6 +503,15 @@ const styles = StyleSheet.create({
   longestRoute: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: 1 },
   longestKm: { color: colors.accentCoral, fontSize: 16, fontWeight: '800' },
   dim: { color: colors.textFaint, fontSize: 13, marginTop: 10 },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
+  typeMain: { flex: 1 },
+  typeHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  typeName: { color: colors.text, fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  typeCount: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
+  typeTrack: {
+    height: 6, borderRadius: 3, backgroundColor: colors.surfaceHi, marginTop: 6, overflow: 'hidden',
+  },
+  typeFill: { height: '100%', borderRadius: 3 },
   recent: {
     flexDirection: 'row',
     alignItems: 'center',

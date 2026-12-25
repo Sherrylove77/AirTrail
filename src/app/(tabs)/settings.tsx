@@ -209,7 +209,7 @@ export default function SettingsScreen() {
           <Text style={styles.note}>航班状态与计划：aviationstack</Text>
           <Text style={styles.note}>实时位置：adsb.lol、OpenSky Network</Text>
           <Text style={styles.note}>机场资料：OurAirports；天气：Open-Meteo</Text>
-          <Text style={styles.note}>地图底图：Esri；地图组件：Leaflet；航司 Logo：Aviasales</Text>
+          <Text style={styles.note}>地图底图：Esri；地图组件：Leaflet；航司图标：Google Flights；机型示意图：Wikimedia Commons</Text>
         </Section>
       </ScrollView>
     </SafeAreaView>

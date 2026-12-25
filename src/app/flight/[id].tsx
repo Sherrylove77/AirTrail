@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { AircraftImage } from '../../components/AircraftImage';
 import { AirlineBadge } from '../../components/AirlineBadge';
 import { BoardingPass } from '../../components/flight-detail/BoardingPass';
 import { buildRows, compass, group, REMINDER_OPTIONS } from '../../components/flight-detail/helpers';
@@ -413,6 +414,14 @@ export default function FlightDetailScreen() {
               source={{ uri: (profile?.photoUrl ?? aircraft?.photoUrl) as string }}
               style={styles.planePhoto}
               resizeMode="cover"
+            />
+          ) : aircraft?.typeCode ?? profile?.typeCode ? (
+            <AircraftImage
+              typeCode={aircraft?.typeCode ?? profile?.typeCode}
+              modelText={aircraft?.modelText ?? profile?.modelText}
+              width="100%"
+              height={150}
+              radius={14}
             />
           ) : null}
           <InfoRow
