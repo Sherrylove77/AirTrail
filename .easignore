@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+.git/
+/android
+/ios
+coverage/
+*.rar
+HANDOFF.md
