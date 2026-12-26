@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
   airportZhName,
@@ -29,6 +29,21 @@ export function AirportPickerField({
 }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (blurTimer.current) clearTimeout(blurTimer.current);
+    },
+    [],
+  );
+
+  function cancelBlurClose() {
+    if (blurTimer.current) {
+      clearTimeout(blurTimer.current);
+      blurTimer.current = null;
+    }
+  }
 
   const selectedLabel = useMemo(() => {
     if (!value) return '';
@@ -63,10 +78,15 @@ export function AirportPickerField({
         value={editing ? query : selectedLabel}
         onChangeText={onChangeText}
         onFocus={() => {
+          cancelBlurClose();
           setEditing(true);
           setQuery(value);
         }}
-        onBlur={() => setEditing(false)}
+        onBlur={() => {
+          // 延迟关闭：给下拉点选留窗口，避免失焦先卸载选项导致点不上
+          cancelBlurClose();
+          blurTimer.current = setTimeout(() => setEditing(false), 250);
+        }}
         placeholder={placeholder ?? '三字码或城市名，如 HKG / 香港'}
         placeholderTextColor={colors.textFaint}
         autoCapitalize="characters"
@@ -78,7 +98,8 @@ export function AirportPickerField({
           {results.map(({ airport, zh }) => (
             <Pressable
               key={airport.iata}
-              onPress={() => {
+              onPressIn={() => {
+                cancelBlurClose();
                 onSelect(airport.iata);
                 setQuery(airport.iata);
                 setEditing(false);
@@ -87,10 +108,10 @@ export function AirportPickerField({
             >
               <Text style={styles.optionCode}>{airport.iata}</Text>
               <View style={styles.optionMain}>
-                <Text style={styles.optionName} numberOfLines={1}>
+                <Text style={styles.optionName}>
                   {zh ?? airport.city ?? airport.name ?? airport.iata}
                 </Text>
-                <Text style={styles.optionSub} numberOfLines={1}>
+                <Text style={styles.optionSub}>
                   {[airport.city, airport.name].filter(Boolean).join(' · ')}
                 </Text>
               </View>
@@ -148,7 +169,7 @@ const styles = StyleSheet.create({
     minWidth: 44,
   },
   optionMain: { flex: 1, minWidth: 0 },
-  optionName: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  optionSub: { color: colors.textFaint, fontSize: 11, marginTop: 2 },
+  optionName: { color: colors.text, fontSize: 15, fontWeight: '700', lineHeight: 20 },
+  optionSub: { color: colors.textFaint, fontSize: 12, marginTop: 2, lineHeight: 16 },
   optionCountry: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 });

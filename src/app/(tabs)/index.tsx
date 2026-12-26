@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -174,6 +174,7 @@ function NextFlightCard({
 
 export default function TripsScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ mode?: string }>();
   const {
     ready,
     trips,
@@ -188,7 +189,14 @@ export default function TripsScreen() {
     clearNotice,
   } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
-  const [mode, setMode] = useState<Mode>('flight');
+  const [mode, setMode] = useState<Mode>(params.mode === 'train' ? 'train' : 'flight');
+  // 从添加页保存动车后跳回带 mode=train，切到动车列表
+  const [seenModeParam, setSeenModeParam] = useState(params.mode);
+  if (params.mode !== seenModeParam) {
+    setSeenModeParam(params.mode);
+    if (params.mode === 'train') setMode('train');
+    else if (params.mode === 'flight') setMode('flight');
+  }
   const trainGroups = useMemo(() => groupTrainTrips(trainTrips, now), [trainTrips, now]);
   const railStats = useMemo(() => computeRailStats(trainTrips, now), [trainTrips, now]);
 
@@ -222,7 +230,7 @@ export default function TripsScreen() {
         subtitle={mode === 'train' ? '手动记录 · 出发提醒 · 票根生成' : subtitle}
         right={
           <Pressable
-            onPress={() => router.push(mode === 'train' ? '/train/edit' : '/add')}
+            onPress={() => router.push(mode === 'train' ? '/add?kind=train' : '/add')}
             style={styles.headerBtn}
           >
             <Ionicons name="add" size={22} color={colors.paper} />
@@ -278,7 +286,7 @@ export default function TripsScreen() {
               title="还没有动车记录"
               subtitle="手动记下车次和起讫站，出发前会提醒你，坐完还能一键生成火车票根"
               action={
-                <Pressable onPress={() => router.push('/train/edit')} style={styles.action}>
+                <Pressable onPress={() => router.push('/add?kind=train')} style={styles.action}>
                   <Text style={styles.actionText}>添加动车记录</Text>
                 </Pressable>
               }

@@ -122,6 +122,38 @@ export function trainDurationMin(trip: TrainTrip): number | null {
   return diff > 0 ? diff : null;
 }
 
+export interface TrainTimes {
+  depDate: string;
+  depTime: string;
+  arrDate: string;
+  arrTime: string;
+}
+
+/** 规范化 HH:mm（补零）；非法返回 null。时间选择器产出与旧手输数据共用。 */
+export function normalizeClock(value: string): string | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) return null;
+  const h = Number(match[1]);
+  const min = Number(match[2]);
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, '0')}:${match[2]}`;
+}
+
+/**
+ * 出发/到达时间校验（表单保存前调用）：到达必须晚于出发，支持跨天。
+ * 合法返回 null，否则返回给用户看的中文提示。
+ */
+export function trainTimeError(times: TrainTimes): string | null {
+  if (!normalizeClock(times.depTime)) return '请选择出发时间';
+  if (!normalizeClock(times.arrTime)) return '请选择到达时间';
+  if (trainArrMs(times) <= trainDepMs(times)) {
+    return times.arrDate <= times.depDate
+      ? '到达时间要晚于出发时间；跨夜车次请把到达日期改到次日'
+      : '到达时间要晚于出发时间，请检查日期与时间';
+  }
+  return null;
+}
+
 /** 状态按时间推导；手动取消不被时间覆盖 */
 export function trainStatus(trip: TrainTrip, now: number): TrainStatus {
   if (trip.cancelled) return 'cancelled';

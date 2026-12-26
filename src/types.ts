@@ -176,6 +176,8 @@ export interface Settings {
   defaultReminderMin: number;
   /** 旅客姓名，用于登机牌与护照 */
   travelerName: string;
+  /** 足迹页组件顺序（id 数组，见 services/footprintOrder） */
+  footprintOrder: string[];
 }
 
 export interface WeatherNow {

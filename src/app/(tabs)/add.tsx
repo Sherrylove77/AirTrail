@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,6 +14,7 @@ import { AirportPickerField } from '../../components/AirportPicker';
 import { DatePicker } from '../../components/DatePicker';
 import { FlightCard } from '../../components/FlightCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { TrainForm } from '../../components/TrainForm';
 import { demoFlightFor } from '../../services/demo';
 import {
   normalizeFlightNumber,
@@ -38,6 +39,11 @@ const PRESETS = [
   { label: '后天', offset: 2 },
 ];
 
+const KINDS = [
+  { label: '航班', value: 'flight' as const },
+  { label: '动车', value: 'train' as const },
+];
+
 const MODES = [
   { label: '按航班号查询', value: 'search' as const },
   { label: '手动录入', value: 'manual' as const },
@@ -56,6 +62,7 @@ function previewTrip(flight: Flight): Trip {
 
 export default function AddScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ kind?: string }>();
   const { settings, apiKey, trips, addTrip, syncQuota } = useApp();
   const frequentCodes = useMemo(() => {
     const counts = new Map<string, number>();
@@ -67,7 +74,9 @@ export default function AddScreen() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([code]) => code);
   }, [trips]);
   const today = deviceToday();
+  const [kind, setKind] = useState<'flight' | 'train'>(params.kind === 'train' ? 'train' : 'flight');
   const [mode, setMode] = useState<'search' | 'manual'>('search');
+  const [trainAdded, setTrainAdded] = useState<string | null>(null);
   const [flightNo, setFlightNo] = useState('');
   const [date, setDate] = useState(today);
   const [depIata, setDepIata] = useState('');
@@ -211,17 +220,53 @@ export default function AddScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ScreenHeader
-          eyebrow="ADD FLIGHT"
-          title="添加航班"
+          eyebrow={kind === 'train' ? 'ADD TRAIN' : 'ADD FLIGHT'}
+          title={kind === 'train' ? '添加动车' : '添加航班'}
           subtitle={
-            mode === 'manual'
-              ? '手动补录过往航班，直接计入足迹'
-              : demo
-                ? '演示模式下会生成一条模拟航班'
-                : '输入航班号和出发日期，查询后加入行程'
+            kind === 'train'
+              ? '手动记录车次与起讫站，出发前提醒，坐完可生成票根'
+              : mode === 'manual'
+                ? '手动补录过往航班，直接计入足迹'
+                : demo
+                  ? '演示模式下会生成一条模拟航班'
+                  : '输入航班号和出发日期，查询后加入行程'
           }
           padded={false}
         />
+
+        <View style={styles.kindRow}>
+          {KINDS.map((item) => (
+            <Pressable
+              key={item.value}
+              onPress={() => {
+                setKind(item.value);
+                setError(null);
+                setAdded(null);
+                setTrainAdded(null);
+              }}
+              style={[styles.kindChip, kind === item.value ? styles.kindChipActive : null]}
+            >
+              <Text style={[styles.kindText, kind === item.value ? styles.kindTextActive : null]}>
+                {item.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {kind === 'train' ? (
+          <>
+            {trainAdded ? (
+              <View style={[styles.addedBox, styles.trainAddedBox]}>
+                <Text style={styles.addedText}>{trainAdded} 已加入行程</Text>
+                <Pressable onPress={() => router.push('/?mode=train')}>
+                  <Text style={styles.link}>查看动车行程 ›</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            <TrainForm onSaved={(summary) => setTrainAdded(summary)} />
+          </>
+        ) : (
+          <>
 
         <View style={styles.modeRow}>
           {MODES.map((item) => (
@@ -293,26 +338,21 @@ export default function AddScreen() {
 
         {mode === 'manual' ? (
           <>
-            <View style={styles.row}>
-              <View style={styles.col}>
-                <AirportPickerField
-                  label="出发机场"
-                  value={depIata}
-                  onSelect={setDepIata}
-                  frequentCodes={frequentCodes}
-                  placeholder="SHA / 上海"
-                />
-              </View>
-              <View style={styles.col}>
-                <AirportPickerField
-                  label="到达机场"
-                  value={arrIata}
-                  onSelect={setArrIata}
-                  frequentCodes={frequentCodes}
-                  placeholder="PEK / 北京"
-                />
-              </View>
-            </View>
+            {/* 出发/到达各占整行：下拉全宽，中文名与英文名完整显示不截断 */}
+            <AirportPickerField
+              label="出发机场"
+              value={depIata}
+              onSelect={setDepIata}
+              frequentCodes={frequentCodes}
+              placeholder="SHA / 上海"
+            />
+            <AirportPickerField
+              label="到达机场"
+              value={arrIata}
+              onSelect={setArrIata}
+              frequentCodes={frequentCodes}
+              placeholder="PEK / 北京"
+            />
 
             <View style={styles.row}>
               <View style={styles.col}>
@@ -435,6 +475,8 @@ export default function AddScreen() {
             免费版每月 100 次请求：今天和明天的航班走实时接口；更远的日期走未来计划接口；历史航班需要付费套餐，可切到「手动录入」补录。
           </Text>
         ) : null}
+          </>
+        )}
       </ScrollView>
       <DatePicker
         visible={datePickerOpen}
@@ -450,6 +492,20 @@ export default function AddScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
+  kindRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  kindChip: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  kindChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  kindText: { color: colors.textDim, fontSize: 16, fontWeight: '800' },
+  kindTextActive: { color: colors.paper },
+  trainAddedBox: { marginTop: 0, marginBottom: 14 },
   modeRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
   modeChip: {
     flex: 1,

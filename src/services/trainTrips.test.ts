@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   computeRailStats,
   groupTrainTrips,
+  normalizeClock,
+  trainTimeError,
   parseTrainTripStore,
   stationSuggestions,
   stubDraftFromTrainTrip,
@@ -158,5 +160,43 @@ describe('stubDraftFromTrainTrip', () => {
     expect(draft.sourceTripId).toBe('train:t1');
     expect(draft.seat).toBe('5车12F');
     expect(draft.memory).toBe('去看雪');
+  });
+});
+
+describe('normalizeClock / trainTimeError', () => {
+  it('规范化时间并拒绝非法钟面', () => {
+    expect(normalizeClock('9:05')).toBe('09:05');
+    expect(normalizeClock('23:59')).toBe('23:59');
+    expect(normalizeClock('24:00')).toBeNull();
+    expect(normalizeClock('09:60')).toBeNull();
+    expect(normalizeClock('')).toBeNull();
+  });
+
+  it('同日到达晚于出发合法', () => {
+    expect(
+      trainTimeError({ depDate: '2026-12-26', depTime: '09:00', arrDate: '2026-12-26', arrTime: '10:05' }),
+    ).toBeNull();
+  });
+
+  it('同日到达不晚于出发报错并提示跨夜改次日', () => {
+    const err = trainTimeError({
+      depDate: '2026-12-26',
+      depTime: '22:30',
+      arrDate: '2026-12-26',
+      arrTime: '01:15',
+    });
+    expect(err).toContain('次日');
+  });
+
+  it('跨天到达合法', () => {
+    expect(
+      trainTimeError({ depDate: '2026-12-26', depTime: '22:30', arrDate: '2026-12-27', arrTime: '01:15' }),
+    ).toBeNull();
+  });
+
+  it('未选时间提示选择', () => {
+    expect(
+      trainTimeError({ depDate: '2026-12-26', depTime: '', arrDate: '2026-12-26', arrTime: '10:00' }),
+    ).toContain('出发时间');
   });
 });

@@ -12,6 +12,7 @@ import {
   type TrainTrip,
 } from './trainTrips';
 import { deviceToday } from './time';
+import { DEFAULT_FOOTPRINT_ORDER, normalizeFootprintOrder } from './footprintOrder';
 
 const K_TRIPS = 'airtrail.trips.v1';
 const K_SETTINGS = 'airtrail.settings.v1';
@@ -29,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoRefreshMin: 15,
   defaultReminderMin: 120,
   travelerName: '',
+  footprintOrder: [...DEFAULT_FOOTPRINT_ORDER],
 };
 
 async function readJson<T>(key: string, fallback: T): Promise<T> {
@@ -55,7 +57,11 @@ export async function saveTrips(trips: Trip[]): Promise<void> {
 
 export async function loadSettings(): Promise<Settings> {
   const saved = await readJson<Partial<Settings>>(K_SETTINGS, {});
-  return { ...DEFAULT_SETTINGS, ...saved };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...saved,
+    footprintOrder: normalizeFootprintOrder(saved.footprintOrder),
+  };
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {

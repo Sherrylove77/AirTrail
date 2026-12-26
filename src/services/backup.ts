@@ -9,6 +9,7 @@ import {
   type TicketStub,
 } from './ticketStubs';
 import { DEFAULT_SETTINGS, validatePassport, validateVisa } from './storage';
+import { normalizeFootprintOrder } from './footprintOrder';
 import {
   sortTrainTrips,
   validateTrainTrip,
@@ -217,6 +218,7 @@ function sanitizeSettings(raw: unknown): Settings {
         ? raw.defaultReminderMin
         : DEFAULT_SETTINGS.defaultReminderMin,
     travelerName: typeof raw.travelerName === 'string' ? raw.travelerName : '',
+    footprintOrder: normalizeFootprintOrder(raw.footprintOrder),
   };
 }
 

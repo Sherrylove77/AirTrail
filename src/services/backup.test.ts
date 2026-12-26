@@ -27,6 +27,16 @@ const settings: Settings = {
   autoRefreshMin: 30,
   defaultReminderMin: 60,
   travelerName: 'ZHANG SAN',
+  footprintOrder: [
+    'rail',
+    'flights',
+    'tickets',
+    'distribution',
+    'aircraft',
+    'ranking',
+    'longest',
+    'recent',
+  ],
 };
 
 function makeTrip(patch: Partial<Trip> = {}): Trip {
