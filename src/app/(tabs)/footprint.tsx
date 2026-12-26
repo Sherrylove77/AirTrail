@@ -7,6 +7,7 @@ import { AircraftImage } from '../../components/AircraftImage';
 import { Donut, DonutLegend, type DonutSlice } from '../../components/Donut';
 import { FootprintMap } from '../../components/FootprintMap';
 import { RankBar } from '../../components/Kpi';
+import { kpiValueFontSize } from '../../components/kpiLayout';
 import type { FootprintData } from '../../components/mapHtml';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { Chips, EmptyState, Section } from '../../components/Section';
@@ -79,10 +80,20 @@ function CardKpi({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.6}
+        maxFontSizeMultiplier={1.2}
       >
         {label}
       </Text>
-      <Text style={styles.cardKpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+      <Text
+        style={[
+          styles.cardKpiValue,
+          { fontSize: kpiValueFontSize(value, 26), lineHeight: kpiValueFontSize(value, 26) + 6 },
+        ]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        maxFontSizeMultiplier={1.2}
+      >
         {value}
         {onPress ? <Text style={styles.cardKpiChevron}> ›</Text> : null}
       </Text>
@@ -137,11 +148,16 @@ function RailCard({
   const rail = computeRailStats(trainTrips, now);
   const maxRoute = rail.routes[0]?.count ?? 1;
   const empty = trainTrips.length === 0;
+  const railHours = Math.floor(rail.totalMinutes / 60);
+  const railMins = rail.totalMinutes % 60;
   const kpis = [
-    { value: `${rail.completedCount}`, label: 'SEGMENTS 已乘段数' },
-    { value: formatDuration(rail.totalMinutes) || '0h', label: 'ON RAIL 铁路时长' },
-    { value: `${rail.stationCount}`, label: 'STATIONS 到访车站' },
-    { value: `${rail.upcomingCount}`, label: 'UPCOMING 待出发' },
+    { value: `${rail.completedCount}`, label: '已乘段数' },
+    {
+      value: rail.totalMinutes > 0 ? (railMins ? `${railHours}h${railMins}m` : `${railHours}h`) : '0h',
+      label: '铁路时长',
+    },
+    { value: `${rail.stationCount}`, label: '到访车站' },
+    { value: `${rail.upcomingCount}`, label: '待出发' },
   ];
   return (
     <View style={styles.railCard}>
@@ -187,6 +203,7 @@ function RailCard({
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.5}
+                  maxFontSizeMultiplier={1.2}
                 >
                   {kpi.value}
                 </Text>
@@ -194,7 +211,8 @@ function RailCard({
                   style={styles.railKpiLabel}
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  minimumFontScale={0.6}
+                  minimumFontScale={0.65}
+                  maxFontSizeMultiplier={1.2}
                 >
                   {kpi.label}
                 </Text>
@@ -775,12 +793,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cardKpiRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  cardKpi: { flex: 1, minWidth: 0 },
+  cardKpi: { flex: 1, minWidth: 0, width: '100%' },
   cardKpiLabel: {
     color: 'rgba(255,255,255,0.6)',
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 0.4,
     lineHeight: 14,
   },
   cardKpiValue: {
@@ -852,9 +870,9 @@ const styles = StyleSheet.create({
   railKpiValue: { color: colors.primary, fontSize: 24, fontWeight: '800', lineHeight: 30 },
   railKpiLabel: {
     color: colors.textFaint,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.6,
+    letterSpacing: 0,
     lineHeight: 14,
     marginTop: 3,
   },

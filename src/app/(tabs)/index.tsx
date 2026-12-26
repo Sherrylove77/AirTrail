@@ -333,6 +333,7 @@ export default function TripsScreen() {
 
               <KpiRow>
                 <Kpi
+                  flex={1.7}
                   value={formatKm(footprint.totalKm)}
                   label="里程 km"
                   accent={colors.accent}
@@ -352,7 +353,7 @@ export default function TripsScreen() {
                 />
                 <Kpi
                   value={`${footprint.countryCount}`}
-                  label="国家 / 地区"
+                  label="国家/地区"
                   accent={colors.ok}
                   onPress={() => router.push('/footprint')}
                 />

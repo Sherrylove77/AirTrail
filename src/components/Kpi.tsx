@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius } from '../theme';
 import { Gradient } from './Gradient';
+import { kpiValueFontSize } from './kpiLayout';
 
 /** 单个关键指标：大数字 + 标签。 */
 export function Kpi({
@@ -11,10 +12,13 @@ export function Kpi({
   accent,
   gradient,
   onPress,
+  flex = 1,
 }: {
   value: string;
   label: string;
   hint?: string;
+  /** 在一行中的宽度比例（里程卡更宽） */
+  flex?: number;
   /** 顶部强调色细条 */
   accent?: string;
   /** 用渐变做底（用于首屏重点指标） */
@@ -25,28 +29,47 @@ export function Kpi({
   const body = (
     <>
       <Text
-        style={[styles.value, gradient ? styles.valueOnDark : null]}
+        style={[
+          styles.value,
+          { fontSize: kpiValueFontSize(value), lineHeight: kpiValueFontSize(value) + 6 },
+          gradient ? styles.valueOnDark : null,
+        ]}
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.6}
+        minimumFontScale={0.5}
+        maxFontSizeMultiplier={1.25}
       >
         {value}
       </Text>
-      <Text style={[styles.label, gradient ? styles.labelOnDark : null]}>{label}</Text>
+      <Text
+        style={[styles.label, gradient ? styles.labelOnDark : null]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.65}
+        maxFontSizeMultiplier={1.25}
+      >
+        {label}
+      </Text>
       {hint ? (
-        <Text style={[styles.hint, gradient ? styles.hintOnDark : null]} numberOfLines={1}>
+        <Text
+          style={[styles.hint, gradient ? styles.hintOnDark : null]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.65}
+          maxFontSizeMultiplier={1.25}
+        >
           {hint}
         </Text>
       ) : null}
     </>
   );
   const inner = gradient ? (
-    <Gradient name="night" style={styles.kpi}>
+    <Gradient name="night" style={[styles.kpi, { flex }]}>
       {body}
       {onPress ? <Text style={[styles.chevron, styles.chevronOnDark]}>›</Text> : null}
     </Gradient>
   ) : (
-    <View style={styles.kpi}>
+    <View style={[styles.kpi, { flex }]}>
       {accent ? <View style={[styles.bar, { backgroundColor: accent }]} /> : null}
       {body}
       {onPress ? <Text style={styles.chevron}>›</Text> : null}
@@ -56,7 +79,7 @@ export function Kpi({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.kpiPress, pressed ? styles.pressed : null]}
+      style={({ pressed }) => [styles.kpiPress, { flex }, pressed ? styles.pressed : null]}
     >
       {inner}
     </Pressable>
@@ -116,10 +139,10 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   chevron: {
     position: 'absolute',
-    top: 8,
-    right: 10,
+    bottom: 6,
+    right: 8,
     color: colors.textFaint,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '800',
   },
   chevronOnDark: { color: 'rgba(255,255,255,0.7)' },
@@ -131,20 +154,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     paddingVertical: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     overflow: 'hidden',
     minHeight: 74,
     justifyContent: 'flex-start',
   },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, height: 2.5 },
-  value: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 0.3, lineHeight: 28, paddingRight: 14 },
-  label: { color: colors.textDim, fontSize: 12, marginTop: 3, lineHeight: 17 },
+  value: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 0, lineHeight: 28, fontVariant: ['tabular-nums'] },
+  label: { color: colors.textDim, fontSize: 12, marginTop: 3, lineHeight: 17, paddingRight: 12 },
   hint: { color: colors.textFaint, fontSize: 11, marginTop: 2, lineHeight: 15 },
   /** 深墨绿渐变卡上的浅色文字 */
   valueOnDark: { color: colors.paper },
   labelOnDark: { color: 'rgba(255,255,255,0.78)' },
   hintOnDark: { color: colors.gold },
-  row: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  row: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   rank: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   rankNo: {
     color: colors.textFaint,

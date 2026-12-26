@@ -86,7 +86,11 @@ export function Chips<T extends string | number>({
             onPress={() => onChange(option.value)}
             style={[styles.chip, active ? styles.chipActive : null]}
           >
-            <Text style={[styles.chipText, active ? styles.chipTextActive : null]}>
+            <Text
+              style={[styles.chipText, active ? styles.chipTextActive : null]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.3}
+            >
               {option.label}
             </Text>
           </Pressable>
