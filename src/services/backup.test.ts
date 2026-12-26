@@ -336,3 +336,90 @@ describe('票根册备份', () => {
     expect(overwritten.addedTicketStubs).toBe(2);
   });
 });
+
+describe('加密备份 · 动车记录', () => {
+  const train = {
+    id: 'tr1',
+    trainNo: 'G1234',
+    fromStation: '上海虹桥',
+    toStation: '杭州东',
+    depDate: '2026-12-26',
+    depTime: '09:00',
+    arrDate: '2026-12-26',
+    arrTime: '10:00',
+    seat: '5车12F',
+    reminderLeadMin: 60,
+    reminderId: 'local-train-notification',
+    createdAt: 10,
+    updatedAt: 10,
+  };
+
+  it('默认包含动车且 reminderId 清空，加密往返后保留', async () => {
+    const payload = buildBackupPayload({
+      trips: [],
+      settings,
+      passports: [],
+      visas: [],
+      includeDocuments: false,
+      trainTrips: [train],
+      createdAt: 8,
+    });
+    expect(payload.trainTrips?.[0].reminderId).toBeNull();
+    expect(summarizeBackup(payload)).toMatchObject({
+      includesTrainTrips: true,
+      trainTripCount: 1,
+    });
+    const text = await encryptBackup(payload, 'password123', (n) => new Uint8Array(n).fill(3));
+    const restored = await decryptBackup(text, 'password123');
+    expect(restored.trainTrips?.[0]).toMatchObject({
+      id: 'tr1',
+      trainNo: 'G1234',
+      reminderLeadMin: 60,
+      reminderId: null,
+    });
+  });
+
+  it('旧备份不含动车时恢复保留本机记录', () => {
+    const payload = buildBackupPayload({
+      trips: [],
+      settings,
+      passports: [],
+      visas: [],
+      includeDocuments: false,
+      createdAt: 9,
+    });
+    expect(payload.trainTrips).toBeNull();
+    const result = applyBackup(
+      { trips: [], passports: [], visas: [], settings, trainTrips: [train] },
+      payload,
+      'overwrite',
+    );
+    expect(result.trainTripsChanged).toBe(false);
+    expect(result.trainTrips.map((t) => t.id)).toEqual(['tr1']);
+  });
+
+  it('合并按 id 与车次+日期时间+起讫去重，覆盖整体替换', () => {
+    const payload = buildBackupPayload({
+      trips: [],
+      settings,
+      passports: [],
+      visas: [],
+      includeDocuments: false,
+      trainTrips: [train, { ...train, id: 'tr2', trainNo: 'D5678' }],
+      createdAt: 10,
+    });
+    const current = {
+      trips: [],
+      passports: [],
+      visas: [],
+      settings,
+      trainTrips: [{ ...train, id: 'other-device-id' }],
+    };
+    const merged = applyBackup(current, payload, 'merge');
+    expect(merged.addedTrainTrips).toBe(1);
+    expect(merged.trainTrips).toHaveLength(2);
+    const overwritten = applyBackup(current, payload, 'overwrite');
+    expect(overwritten.addedTrainTrips).toBe(2);
+    expect(overwritten.trainTrips.every((t) => t.reminderId === null)).toBe(true);
+  });
+});

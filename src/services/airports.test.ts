@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import AIRPORTS from '../data/airports.json';
 import { airlineLogoUrl } from './airlines';
-import { countryName, flagEmoji, getAirport } from './airports';
+import { airportZhName, countryName, flagEmoji, getAirport, searchAirports } from './airports';
 
 describe('flagEmoji', () => {
   it('converts ISO2 codes to flag emoji', () => {
@@ -47,5 +47,44 @@ describe('airlineLogoUrl', () => {
     expect(airlineLogoUrl(null)).toBeNull();
     expect(airlineLogoUrl('CCA')).toBeNull();
     expect(airlineLogoUrl('C-')).toBeNull();
+  });
+});
+
+describe('searchAirports', () => {
+  it('三字码精确匹配排第一', () => {
+    const results = searchAirports('HKG');
+    expect(results[0].airport.iata).toBe('HKG');
+    expect(results[0].zh).toContain('香港');
+  });
+
+  it('三字码前缀匹配', () => {
+    const codes = searchAirports('HK').map((r) => r.airport.iata);
+    expect(codes).toContain('HKG');
+  });
+
+  it('中文城市/机场名模糊查询', () => {
+    expect(searchAirports('香港')[0].airport.iata).toBe('HKG');
+    expect(searchAirports('虹桥')[0].airport.iata).toBe('SHA');
+    const beijing = searchAirports('北京').map((r) => r.airport.iata);
+    expect(beijing).toContain('PEK');
+    expect(beijing).toContain('PKX');
+  });
+
+  it('英文城市/名称模糊查询（不分大小写）', () => {
+    expect(searchAirports('hong kong')[0].airport.iata).toBe('HKG');
+    expect(searchAirports('tokyo').map((r) => r.airport.iata)).toContain('HND');
+  });
+
+  it('常用机场加权靠前，空查询返回常用机场', () => {
+    const results = searchAirports('上海', { frequentCodes: ['PVG'] });
+    expect(results[0].airport.iata).toBe('PVG');
+    expect(searchAirports('', { frequentCodes: ['HKG', 'PEK'] }).map((r) => r.airport.iata))
+      .toEqual(['HKG', 'PEK']);
+    expect(searchAirports('')).toEqual([]);
+  });
+
+  it('中文别名代码都存在于机场库', () => {
+    expect(airportZhName('PEK')).toBe('北京首都');
+    expect(airportZhName('XXX')).toBeUndefined();
   });
 });

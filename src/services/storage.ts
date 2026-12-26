@@ -6,6 +6,11 @@ import {
   parseTicketStubStore,
   type TicketStub,
 } from './ticketStubs';
+import {
+  TRAIN_TRIPS_VERSION,
+  parseTrainTripStore,
+  type TrainTrip,
+} from './trainTrips';
 import { deviceToday } from './time';
 
 const K_TRIPS = 'airtrail.trips.v1';
@@ -17,6 +22,7 @@ const K_VISAS = 'airtrail.visas.v1';
 const K_LAST_BACKUP = 'airtrail.lastBackupAt.v1';
 const K_ONBOARDING_DONE = 'airtrail.onboardingDone.v1';
 const K_TICKET_STUBS = 'airtrail.ticketStubs.v1';
+const K_TRAIN_TRIPS = 'airtrail.trainTrips.v1';
 
 export const DEFAULT_SETTINGS: Settings = {
   dataSource: 'live',
@@ -261,4 +267,13 @@ export async function loadTicketStubs(): Promise<TicketStub[]> {
 
 export async function saveTicketStubs(stubs: TicketStub[]): Promise<void> {
   await writeJson(K_TICKET_STUBS, { version: TICKET_STUBS_VERSION, stubs });
+}
+
+/** 动车记录：独立存储键 + 版本信封，纯本地，与航班行程分离 */
+export async function loadTrainTrips(): Promise<TrainTrip[]> {
+  return parseTrainTripStore(await readJson<unknown>(K_TRAIN_TRIPS, null));
+}
+
+export async function saveTrainTrips(trips: TrainTrip[]): Promise<void> {
+  await writeJson(K_TRAIN_TRIPS, { version: TRAIN_TRIPS_VERSION, trips });
 }

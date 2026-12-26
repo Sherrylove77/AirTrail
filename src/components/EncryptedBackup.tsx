@@ -143,11 +143,15 @@ export function EncryptedBackupSection() {
           ? `恢复完成：行程已替换为备份中的 ${result.addedTrips} 条` +
               (preview.documents ? `，证件 ${result.addedDocuments} 份已替换` : '，本机证件保留') +
               (preview.ticketStubs
-                ? `，票根 ${result.addedTicketStubs} 张已替换。`
-                : '，本机票根保留。')
+                ? `，票根 ${result.addedTicketStubs} 张已替换`
+                : '，本机票根保留') +
+              (preview.trainTrips
+                ? `，动车记录 ${result.addedTrainTrips} 条已替换。`
+                : '，本机动车记录保留。')
           : `合并完成：新增行程 ${result.addedTrips} 条（跳过重复 ${result.skippedTrips} 条）` +
               (preview.documents ? `，新增证件 ${result.addedDocuments} 份` : '') +
-              (preview.ticketStubs ? `，新增票根 ${result.addedTicketStubs} 张。` : '。'),
+              (preview.ticketStubs ? `，新增票根 ${result.addedTicketStubs} 张` : '') +
+              (preview.trainTrips ? `，新增动车记录 ${result.addedTrainTrips} 条。` : '。'),
       );
     } catch (e) {
       setRestoreError(e instanceof Error ? e.message : '恢复失败');
@@ -171,7 +175,7 @@ export function EncryptedBackupSection() {
         </Text>
       ) : null}
       <Text style={styles.note}>
-        备份包含全部行程、设置和票根册（含照片，可勾选排除），用你设置的密码加密后生成文件，可保存到 Google
+        备份包含全部行程、动车记录、设置和票根册（含照片，可勾选排除），用你设置的密码加密后生成文件，可保存到 Google
         Drive、OneDrive 等自己的云盘。API Key 不会写入备份。密码忘了无法恢复，任何人也帮不了，请牢记或存入密码管理器。
       </Text>
 
@@ -263,6 +267,10 @@ export function EncryptedBackupSection() {
             {summary.includesTicketStubs
               ? `含票根 ${summary.ticketStubCount} 张`
               : '不含票根册（恢复时保留本机票根）'}
+            {' · '}
+            {summary.includesTrainTrips
+              ? `含动车记录 ${summary.trainTripCount} 条`
+              : '不含动车记录（恢复时保留本机记录）'}
           </Text>
           <Chips
             options={MODE_OPTIONS}

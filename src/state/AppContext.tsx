@@ -35,7 +35,12 @@ import { fetchTripFlight, normalizeAirportCode } from '../services/flightService
 import { haversineKm } from '../services/geo';
 import { locateFlight, lookupAircraft } from '../services/live';
 import { stagedRefreshIntervalMin } from '../services/refreshPolicy';
-import { cancelReminder, scheduleReminder } from '../services/notifications';
+import {
+  cancelReminder,
+  scheduleReminder,
+  scheduleTrainReminder,
+} from '../services/notifications';
+import { sortTrainTrips, type TrainTrip } from '../services/trainTrips';
 import {
   DEFAULT_SETTINGS,
   getApiKey,
@@ -45,12 +50,14 @@ import {
   loadPassports,
   loadSettings,
   loadTicketStubs,
+  loadTrainTrips,
   loadTrips,
   loadVisas,
   saveLastBackupAt,
   saveOnboardingDone,
   saveSettings,
   saveTicketStubs,
+  saveTrainTrips,
   saveTrips,
   setApiKey as persistApiKey,
   type Quota,
@@ -103,6 +110,15 @@ interface AppValue {
     patch: Partial<Omit<TicketStub, 'id' | 'createdAt'>>,
   ) => Promise<void>;
   removeTicketStub: (id: string) => Promise<void>;
+  trainTrips: TrainTrip[];
+  addTrainTrip: (
+    draft: Omit<TrainTrip, 'id' | 'createdAt' | 'updatedAt' | 'reminderId'>,
+  ) => Promise<TrainTrip>;
+  updateTrainTrip: (
+    id: string,
+    patch: Partial<Omit<TrainTrip, 'id' | 'createdAt' | 'reminderId'>>,
+  ) => Promise<void>;
+  removeTrainTrip: (id: string) => Promise<void>;
   refreshAll: (manual?: boolean) => Promise<void>;
   /** 重新读取本月 API 额度（添加页直接查询后同步显示） */
   syncQuota: () => Promise<void>;
@@ -146,6 +162,7 @@ interface AppValue {
     skippedTrips: number;
     addedDocuments: number;
     addedTicketStubs: number;
+    addedTrainTrips: number;
   }>;
   clearNotice: () => void;
 }
@@ -162,6 +179,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(null);
   const [onboardingDone, setOnboardingDone] = useState(true);
   const [ticketStubs, setTicketStubs] = useState<TicketStub[]>([]);
+  const [trainTrips, setTrainTrips] = useState<TrainTrip[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const { now, tickNow } = useNow(ready);
   const {
@@ -183,6 +201,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const apiKeyRef = useRef(apiKey);
   const quotaRef = useRef(quota);
   const ticketStubsRef = useRef(ticketStubs);
+  const trainTripsRef = useRef(trainTrips);
   const busyRef = useRef(false);
 
   const syncQuota = useCallback(async () => {
@@ -211,6 +230,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadedLastBackupAt,
         loadedOnboardingDone,
         loadedTicketStubs,
+        loadedTrainTrips,
       ] = await Promise.all([
         loadTrips(),
         loadSettings(),
@@ -221,6 +241,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadLastBackupAt(),
         loadOnboardingDone(),
         loadTicketStubs(),
+        loadTrainTrips(),
       ]);
       // 不再内置 API Key：每位用户填写自己的免费 Key（首次引导）。
       // 旧版已存入本机的 Key 不受影响，照常读取使用。
@@ -240,6 +261,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setOnboardingDone(loadedOnboardingDone);
       ticketStubsRef.current = loadedTicketStubs;
       setTicketStubs(loadedTicketStubs);
+      trainTripsRef.current = loadedTrainTrips;
+      setTrainTrips(loadedTrainTrips);
       hydrateDocuments(loadedPassports, loadedVisas);
       persist(list);
       setReady(true);
@@ -517,6 +540,61 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [persistStubs],
   );
 
+  const persistTrains = useCallback((next: TrainTrip[]) => {
+    const sorted = sortTrainTrips(next);
+    trainTripsRef.current = sorted;
+    setTrainTrips(sorted);
+    void saveTrainTrips(sorted);
+  }, []);
+
+  const addTrainTrip = useCallback(
+    async (draft: Omit<TrainTrip, 'id' | 'createdAt' | 'updatedAt' | 'reminderId'>) => {
+      const nowMs = Date.now();
+      const lead =
+        draft.reminderLeadMin === undefined
+          ? settingsRef.current.defaultReminderMin > 0
+            ? settingsRef.current.defaultReminderMin
+            : null
+          : draft.reminderLeadMin;
+      const trip: TrainTrip = {
+        ...draft,
+        id: newId(),
+        reminderLeadMin: lead,
+        reminderId: null,
+        createdAt: nowMs,
+        updatedAt: nowMs,
+      };
+      trip.reminderId = await scheduleTrainReminder(trip);
+      persistTrains([...trainTripsRef.current, trip]);
+      return trip;
+    },
+    [persistTrains],
+  );
+
+  const updateTrainTrip = useCallback(
+    async (
+      id: string,
+      patch: Partial<Omit<TrainTrip, 'id' | 'createdAt' | 'reminderId'>>,
+    ) => {
+      const prev = trainTripsRef.current.find((t) => t.id === id);
+      if (!prev) return;
+      await cancelReminder(prev.reminderId);
+      const next: TrainTrip = { ...prev, ...patch, reminderId: null, updatedAt: Date.now() };
+      next.reminderId = await scheduleTrainReminder(next);
+      persistTrains(trainTripsRef.current.map((t) => (t.id === id ? next : t)));
+    },
+    [persistTrains],
+  );
+
+  const removeTrainTrip = useCallback(
+    async (id: string) => {
+      const prev = trainTripsRef.current.find((t) => t.id === id);
+      await cancelReminder(prev?.reminderId);
+      persistTrains(trainTripsRef.current.filter((t) => t.id !== id));
+    },
+    [persistTrains],
+  );
+
   const updateSettings = useCallback(
     async (patch: Partial<Settings>) => {
       const next = { ...settingsRef.current, ...patch };
@@ -580,6 +658,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         visas,
         includeDocuments,
         ticketStubs: backupStubs,
+        trainTrips: trainTripsRef.current,
         createdAt: Date.now(),
       });
       return encryptBackup(payload, password, (length) => getRandomBytes(length));
@@ -602,6 +681,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           visas,
           settings: settingsRef.current,
           ticketStubs: ticketStubsRef.current,
+          trainTrips: trainTripsRef.current,
         },
         payload,
         mode,
@@ -647,15 +727,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
         persistStubs(restored);
       }
+      if (result.trainTripsChanged) {
+        const keptTrainIds = new Set(result.trainTrips.map((t) => t.id));
+        for (const trip of trainTripsRef.current) {
+          if (!keptTrainIds.has(trip.id)) await cancelReminder(trip.reminderId);
+        }
+        const scheduledTrains: TrainTrip[] = [];
+        for (const trip of result.trainTrips) {
+          if (!trip.reminderId && trip.reminderLeadMin && !trip.cancelled) {
+            scheduledTrains.push({ ...trip, reminderId: await scheduleTrainReminder(trip) });
+          } else {
+            scheduledTrains.push(trip);
+          }
+        }
+        persistTrains(scheduledTrains);
+      }
       persist(scheduled);
       return {
         addedTrips: result.addedTrips,
         skippedTrips: result.skippedTrips,
         addedDocuments: result.addedDocuments,
         addedTicketStubs: result.addedTicketStubs,
+        addedTrainTrips: result.addedTrainTrips,
       };
     },
-    [passports, visas, persist, replaceDocuments, persistStubs],
+    [passports, visas, persist, replaceDocuments, persistStubs, persistTrains],
   );
 
   useEffect(() => {
@@ -704,6 +800,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addTicketStub,
         updateTicketStub,
         removeTicketStub,
+        trainTrips,
+        addTrainTrip,
+        updateTrainTrip,
+        removeTrainTrip,
         refreshAll,
         syncQuota,
         refreshTrip,

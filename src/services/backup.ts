@@ -9,6 +9,11 @@ import {
   type TicketStub,
 } from './ticketStubs';
 import { DEFAULT_SETTINGS, validatePassport, validateVisa } from './storage';
+import {
+  sortTrainTrips,
+  validateTrainTrip,
+  type TrainTrip,
+} from './trainTrips';
 
 /**
  * 加密备份文件（不做账号云同步）：
@@ -43,6 +48,8 @@ export interface BackupPayload {
   documents: { passports: PassportDoc[]; visas: VisaDoc[] } | null;
   /** null 表示备份不含票根册（旧备份或用户勾选排除）；恢复时保留本机票根 */
   ticketStubs: BackupTicketStub[] | null;
+  /** null 表示备份不含动车记录（旧备份）；恢复时保留本机动车记录 */
+  trainTrips: TrainTrip[] | null;
 }
 
 export interface BackupSummary {
@@ -53,6 +60,8 @@ export interface BackupSummary {
   visaCount: number;
   includesTicketStubs: boolean;
   ticketStubCount: number;
+  includesTrainTrips: boolean;
+  trainTripCount: number;
 }
 
 export type RestoreMode = 'merge' | 'overwrite';
@@ -72,6 +81,11 @@ export interface RestoreResult {
   /** 票根是否被备份内容改动（备份不含票根时为 false，保留本机票根） */
   ticketStubsChanged: boolean;
   addedTicketStubs: number;
+  /** 恢复后的动车记录（新恢复的 reminderId 为 null，调用方重排提醒） */
+  trainTrips: TrainTrip[];
+  /** 动车记录是否被备份内容改动（备份不含时为 false，保留本机记录） */
+  trainTripsChanged: boolean;
+  addedTrainTrips: number;
 }
 
 export type RandomBytes = (length: number) => Uint8Array;
@@ -129,6 +143,8 @@ export function buildBackupPayload(input: {
   includeDocuments: boolean;
   /** 票根册（默认包含）；null 表示用户勾选排除。照片 base64 由调用方预先读入 */
   ticketStubs?: BackupTicketStub[] | null;
+  /** 动车记录（默认包含）；null 表示不包含 */
+  trainTrips?: TrainTrip[] | null;
   createdAt: number;
 }): BackupPayload {
   return {
@@ -145,6 +161,10 @@ export function buildBackupPayload(input: {
       ? { passports: [...input.passports], visas: [...input.visas] }
       : null,
     ticketStubs: input.ticketStubs ? sortStubs(input.ticketStubs) : null,
+    // reminderId 是本机通知 id，备份时清空，恢复时按 reminderLeadMin 重排
+    trainTrips: input.trainTrips
+      ? sortTrainTrips(input.trainTrips.map((t) => ({ ...t, reminderId: null })))
+      : null,
   };
 }
 
@@ -229,6 +249,13 @@ function sanitizePayload(raw: unknown): BackupPayload {
       .map(sanitizeBackupStub)
       .filter((s): s is BackupTicketStub => s !== null);
   }
+  let trainTrips: BackupPayload['trainTrips'] = null;
+  if (Array.isArray(raw.trainTrips)) {
+    trainTrips = raw.trainTrips
+      .map(validateTrainTrip)
+      .filter((t): t is TrainTrip => t !== null)
+      .map((t) => ({ ...t, reminderId: null }));
+  }
   return {
     app: 'airtrail',
     backupVersion: raw.backupVersion,
@@ -237,6 +264,7 @@ function sanitizePayload(raw: unknown): BackupPayload {
     settings: sanitizeSettings(raw.settings),
     documents,
     ticketStubs,
+    trainTrips,
   };
 }
 
@@ -269,6 +297,8 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     visaCount: payload.documents?.visas.length ?? 0,
     includesTicketStubs: payload.ticketStubs !== null,
     ticketStubCount: payload.ticketStubs?.length ?? 0,
+    includesTrainTrips: payload.trainTrips !== null,
+    trainTripCount: payload.trainTrips?.length ?? 0,
   };
 }
 
@@ -378,6 +408,7 @@ export function applyBackup(
     visas: VisaDoc[];
     settings: Settings;
     ticketStubs?: TicketStub[];
+    trainTrips?: TrainTrip[];
   },
   payload: BackupPayload,
   mode: RestoreMode,
@@ -445,6 +476,35 @@ export function applyBackup(
     }
   }
 
+  let trainTrips = current.trainTrips ?? [];
+  let trainTripsChanged = false;
+  let addedTrainTrips = 0;
+  if (payload.trainTrips) {
+    trainTripsChanged = true;
+    if (mode === 'overwrite') {
+      trainTrips = sortTrainTrips(payload.trainTrips.map((t) => ({ ...t, reminderId: null })));
+      addedTrainTrips = trainTrips.length;
+    } else {
+      const merged = [...trainTrips];
+      for (const incoming of payload.trainTrips) {
+        const duplicate = merged.some(
+          (t) =>
+            t.id === incoming.id ||
+            (t.trainNo === incoming.trainNo &&
+              t.depDate === incoming.depDate &&
+              t.depTime === incoming.depTime &&
+              t.fromStation === incoming.fromStation &&
+              t.toStation === incoming.toStation),
+        );
+        if (!duplicate) {
+          merged.push({ ...incoming, reminderId: null });
+          addedTrainTrips += 1;
+        }
+      }
+      trainTrips = sortTrainTrips(merged);
+    }
+  }
+
   return {
     trips,
     passports,
@@ -457,5 +517,8 @@ export function applyBackup(
     ticketStubs,
     ticketStubsChanged,
     addedTicketStubs,
+    trainTrips,
+    trainTripsChanged,
+    addedTrainTrips,
   };
 }

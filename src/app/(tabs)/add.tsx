@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AirportPickerField } from '../../components/AirportPicker';
 import { DatePicker } from '../../components/DatePicker';
 import { FlightCard } from '../../components/FlightCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -55,7 +56,16 @@ function previewTrip(flight: Flight): Trip {
 
 export default function AddScreen() {
   const router = useRouter();
-  const { settings, apiKey, addTrip, syncQuota } = useApp();
+  const { settings, apiKey, trips, addTrip, syncQuota } = useApp();
+  const frequentCodes = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const trip of trips) {
+      for (const code of [trip.flight?.dep.iata, trip.flight?.arr.iata]) {
+        if (code) counts.set(code, (counts.get(code) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([code]) => code);
+  }, [trips]);
   const today = deviceToday();
   const [mode, setMode] = useState<'search' | 'manual'>('search');
   const [flightNo, setFlightNo] = useState('');
@@ -140,7 +150,7 @@ export default function AddScreen() {
     const dep = normalizeAirportCode(depIata);
     const arr = normalizeAirportCode(arrIata);
     if (!dep || !arr) {
-      setError('请填写出发与到达机场三字码，例如 SHA / PEK');
+      setError('请选择出发与到达机场（输三字码或城市名点选），例如 SHA / 北京');
       return;
     }
     if (dep === arr) {
@@ -285,29 +295,21 @@ export default function AddScreen() {
           <>
             <View style={styles.row}>
               <View style={styles.col}>
-                <Text style={styles.label}>出发机场三字码</Text>
-                <TextInput
+                <AirportPickerField
+                  label="出发机场"
                   value={depIata}
-                  onChangeText={setDepIata}
-                  placeholder="例如 SHA"
-                  placeholderTextColor={colors.textFaint}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  maxLength={3}
-                  style={styles.input}
+                  onSelect={setDepIata}
+                  frequentCodes={frequentCodes}
+                  placeholder="SHA / 上海"
                 />
               </View>
               <View style={styles.col}>
-                <Text style={styles.label}>到达机场三字码</Text>
-                <TextInput
+                <AirportPickerField
+                  label="到达机场"
                   value={arrIata}
-                  onChangeText={setArrIata}
-                  placeholder="例如 PEK"
-                  placeholderTextColor={colors.textFaint}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  maxLength={3}
-                  style={styles.input}
+                  onSelect={setArrIata}
+                  frequentCodes={frequentCodes}
+                  placeholder="PEK / 北京"
                 />
               </View>
             </View>
@@ -374,21 +376,17 @@ export default function AddScreen() {
             <Text style={styles.hint}>
               {manualKm != null
                 ? `这段航程约 ${manualKm.toLocaleString('en-US')} 公里，会直接计入足迹；填写起降时间才会统计飞行时长。`
-                : '手动录入不查接口，可补录任意过去日期的航班；请填写机场库收录的三字码。'}
+                : '手动录入不查接口，可补录任意过去日期的航班；机场可输三字码（如 HKG）或城市名（如 香港）点选。'}
             </Text>
           </>
         ) : needDep ? (
           <>
-            <Text style={styles.label}>出发机场三字码</Text>
-            <TextInput
+            <AirportPickerField
+              label="出发机场"
               value={depIata}
-              onChangeText={setDepIata}
-              placeholder="例如 SHA"
-              placeholderTextColor={colors.textFaint}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              maxLength={3}
-              style={styles.input}
+              onSelect={setDepIata}
+              frequentCodes={frequentCodes}
+              placeholder="SHA / 上海"
             />
             <Text style={styles.hint}>查询两天以后的航班，需要知道出发机场才能查到计划。</Text>
           </>

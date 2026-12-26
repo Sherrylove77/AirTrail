@@ -16,6 +16,8 @@ import { FlightCard } from '../../components/FlightCard';
 import { Gradient } from '../../components/Gradient';
 import { Kpi, KpiRow } from '../../components/Kpi';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { TrainCard } from '../../components/TrainCard';
+import { computeRailStats, groupTrainTrips } from '../../services/trainTrips';
 import { Chips, EmptyState } from '../../components/Section';
 import {
   arrTimeMs,
@@ -33,6 +35,7 @@ import { colors, radius, shadow } from '../../theme';
 import type { Trip } from '../../types';
 
 type Filter = 'all' | 'upcoming' | 'done';
+type Mode = 'flight' | 'train';
 
 const FILTERS: { label: string; value: Filter }[] = [
   { label: '全部', value: 'all' },
@@ -171,9 +174,23 @@ function NextFlightCard({
 
 export default function TripsScreen() {
   const router = useRouter();
-  const { ready, trips, settings, apiKey, quota, refreshing, notice, now, refreshAll, clearNotice } =
-    useApp();
+  const {
+    ready,
+    trips,
+    trainTrips,
+    settings,
+    apiKey,
+    quota,
+    refreshing,
+    notice,
+    now,
+    refreshAll,
+    clearNotice,
+  } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
+  const [mode, setMode] = useState<Mode>('flight');
+  const trainGroups = useMemo(() => groupTrainTrips(trainTrips, now), [trainTrips, now]);
+  const railStats = useMemo(() => computeRailStats(trainTrips, now), [trainTrips, now]);
 
   const completedIds = useMemo(
     () => new Set(completedTrips(trips, now).map((t) => t.id)),
@@ -202,13 +219,27 @@ export default function TripsScreen() {
       <ScreenHeader
         eyebrow="云迹 AIRTRAIL"
         title="我的行程"
-        subtitle={subtitle}
+        subtitle={mode === 'train' ? '手动记录 · 出发提醒 · 票根生成' : subtitle}
         right={
-          <Pressable onPress={() => router.push('/add')} style={styles.headerBtn}>
+          <Pressable
+            onPress={() => router.push(mode === 'train' ? '/train/edit' : '/add')}
+            style={styles.headerBtn}
+          >
             <Ionicons name="add" size={22} color={colors.paper} />
           </Pressable>
         }
       />
+
+      <View style={styles.modeRow}>
+        <Chips
+          options={[
+            { label: `航班 ${trips.length}`, value: 'flight' as const },
+            { label: `动车 ${trainTrips.length}`, value: 'train' as const },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
+      </View>
 
       {notice ? (
         <Pressable onPress={clearNotice} style={styles.notice}>
@@ -219,6 +250,41 @@ export default function TripsScreen() {
 
       {!ready ? (
         <ActivityIndicator color={colors.accent} style={styles.loading} />
+      ) : mode === 'train' ? (
+        <SectionList
+          sections={[
+            ...(trainGroups.upcoming.length
+              ? [{ title: `待出发 ${railStats.upcomingCount} 段`, data: trainGroups.upcoming }]
+              : []),
+            ...(trainGroups.done.length
+              ? [{ title: `已完成 ${railStats.completedCount} 段`, data: trainGroups.done }]
+              : []),
+          ]}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <TrainCard
+              trip={item}
+              now={now}
+              onPress={() => router.push(`/train/edit?id=${item.id}`)}
+            />
+          )}
+          renderSectionHeader={({ section }) => (
+            <Text style={styles.sectionTitle}>{section.title}</Text>
+          )}
+          contentContainerStyle={styles.list}
+          stickySectionHeadersEnabled={false}
+          ListEmptyComponent={
+            <EmptyState
+              title="还没有动车记录"
+              subtitle="手动记下车次和起讫站，出发前会提醒你，坐完还能一键生成火车票根"
+              action={
+                <Pressable onPress={() => router.push('/train/edit')} style={styles.action}>
+                  <Text style={styles.actionText}>添加动车记录</Text>
+                </Pressable>
+              }
+            />
+          }
+        />
       ) : (
         <SectionList
           sections={sections}
@@ -358,6 +424,13 @@ const styles = StyleSheet.create({
   },
   bannerText: { color: colors.textDim, fontSize: 13, lineHeight: 18, flex: 1 },
   loading: { marginTop: 40 },
+  modeRow: {
+    width: '100%',
+    maxWidth: 860,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    marginBottom: 12,
+  },
   list: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 24 },
   sectionTitle: {
     color: colors.textDim,

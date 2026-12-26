@@ -27,4 +27,7 @@ declare module '*/services/notifications' {
   export function ensureNotificationPermission(): Promise<boolean>;
   export function cancelReminder(id?: string | null): Promise<void>;
   export function scheduleReminder(trip: import('./types').Trip): Promise<string | null>;
+  export function scheduleTrainReminder(
+    trip: import('./services/trainTrips').TrainTrip,
+  ): Promise<string | null>;
 }

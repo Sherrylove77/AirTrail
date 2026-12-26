@@ -14,6 +14,7 @@ import { FlagRow, MrzStrip } from '../../components/TravelDocs';
 import { countryName, flagEmoji } from '../../services/airports';
 import { endClock } from '../../services/flightModel';
 import { completedTrips, computeFootprint } from '../../services/stats';
+import { computeRailStats, type TrainTrip } from '../../services/trainTrips';
 import { formatDateLabel, formatDuration } from '../../services/time';
 import { useApp } from '../../state/AppContext';
 import { colors, radius, toneColor } from '../../theme';
@@ -112,9 +113,60 @@ function TicketAlbumEntry({ count, onPress }: { count: number; onPress: () => vo
   );
 }
 
+/** 铁路足迹：与飞行里程分开统计，无坐标不画地图线 */
+function RailSection({ trainTrips, now }: { trainTrips: TrainTrip[]; now: number }) {
+  const rail = computeRailStats(trainTrips, now);
+  if (trainTrips.length === 0) return null;
+  const maxRoute = rail.routes[0]?.count ?? 1;
+  return (
+    <Section title="铁路足迹" accent={colors.accentTeal}>
+      <View style={styles.railKpiRow}>
+        <View style={styles.railKpi}>
+          <Text style={styles.railKpiValue}>{rail.completedCount}</Text>
+          <Text style={styles.railKpiLabel}>已乘段数</Text>
+        </View>
+        <View style={styles.railKpi}>
+          <Text style={styles.railKpiValue}>{formatDuration(rail.totalMinutes)}</Text>
+          <Text style={styles.railKpiLabel}>铁路时长</Text>
+        </View>
+        <View style={styles.railKpi}>
+          <Text style={styles.railKpiValue}>{rail.stationCount}</Text>
+          <Text style={styles.railKpiLabel}>到访车站</Text>
+        </View>
+        <View style={styles.railKpi}>
+          <Text style={styles.railKpiValue}>{rail.upcomingCount}</Text>
+          <Text style={styles.railKpiLabel}>待出发</Text>
+        </View>
+      </View>
+      {rail.routes.length > 0 ? (
+        <>
+          <Text style={styles.railSubTitle}>常乘路线</Text>
+          {rail.routes.slice(0, 5).map((r, i) => (
+            <RankBar
+              key={r.route}
+              rank={i + 1}
+              label={r.route}
+              value={`${r.count} 次`}
+              ratio={r.count / maxRoute}
+              color={PALETTE[i % PALETTE.length]}
+            />
+          ))}
+        </>
+      ) : (
+        <Text style={styles.dim}>完成第一段动车行程后，这里会统计常乘路线</Text>
+      )}
+      {rail.longest ? (
+        <Text style={styles.dim}>
+          最长一段：{rail.longest.route} · {formatDuration(rail.longest.minutes)}
+        </Text>
+      ) : null}
+    </Section>
+  );
+}
+
 export default function FootprintScreen() {
   const router = useRouter();
-  const { trips, now, settings, ticketStubs } = useApp();
+  const { trips, trainTrips, now, settings, ticketStubs } = useApp();
   const [year, setYear] = useState<YearFilter>('all');
   const [metric, setMetric] = useState<Metric>('airline');
 
@@ -243,6 +295,7 @@ export default function FootprintScreen() {
         />
         <View style={styles.emptyTicketWrap}>
           <TicketAlbumEntry count={ticketStubs.length} onPress={() => router.push('/tickets')} />
+          <RailSection trainTrips={trainTrips} now={now} />
         </View>
         <EmptyState
           title="还没有足迹"
@@ -284,6 +337,8 @@ export default function FootprintScreen() {
         </View>
 
         <TicketAlbumEntry count={ticketStubs.length} onPress={() => router.push('/tickets')} />
+
+        <RailSection trainTrips={trainTrips} now={now} />
 
         <View style={styles.card}>
           <FootprintMap data={mapData} height={188} rounded={false} bordered={false} />
@@ -563,6 +618,11 @@ const styles = StyleSheet.create({
   longestRoute: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: 1 },
   longestKm: { color: colors.accentCoral, fontSize: 16, fontWeight: '800' },
   dim: { color: colors.textFaint, fontSize: 13, marginTop: 10 },
+  railKpiRow: { flexDirection: 'row', gap: 12, marginTop: 4 },
+  railKpi: { flex: 1, minWidth: 0 },
+  railKpiValue: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  railKpiLabel: { color: colors.textFaint, fontSize: 11, fontWeight: '700', marginTop: 3 },
+  railSubTitle: { color: colors.text, fontSize: 14, fontWeight: '800', marginTop: 16, marginBottom: 4 },
   typeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
   typeMain: { flex: 1 },
   typeHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
