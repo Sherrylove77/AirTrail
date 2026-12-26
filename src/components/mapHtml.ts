@@ -312,21 +312,25 @@ export interface RailMapHtmlData {
  * 待出发云青虚线，站点深绿圆点 + 鎏金描边 + 站名标签。
  * 卡片内嵌静态图：禁用拖拽/缩放，避免与足迹页滚动冲突。
  */
-export function buildRailHtml(data: RailMapHtmlData): string {
+export function buildRailHtml(data: RailMapHtmlData, dark = false): string {
   const payload = JSON.stringify(data).replace(/</g, '\\u003c');
+  const bg = dark ? '#0E3B2E' : '#F5EFE3';
+  const labelColor = dark ? '#F5EFE3' : '#0E3B2E';
+  const labelHalo = dark ? '#0E3B2E' : '#FFFFFF';
+  const msgColor = dark ? 'rgba(255,255,255,.75)' : '#55665C';
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
 <style>
-html,body,#m{margin:0;height:100%;background:#F5EFE3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
-#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#55665C;font-size:13px;padding:16px;text-align:center}
-.leaflet-container{background:#F5EFE3}
-.leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#7E8B80!important;font-size:9px!important}
-.leaflet-control-attribution a{color:#55665C!important}
-.rail-label{color:#0E3B2E;font-size:11px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px #FFFFFF,0 0 4px #FFFFFF,0 0 4px #FFFFFF;white-space:nowrap;text-align:center}
-.rail-count{color:#9C752F;font-size:10px;font-weight:800;text-shadow:0 0 4px #FFFFFF,0 0 4px #FFFFFF;white-space:nowrap;text-align:center}
+html,body,#m{margin:0;height:100%;background:${bg};font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:${msgColor};font-size:13px;padding:16px;text-align:center}
+.leaflet-container{background:${bg}}
+.leaflet-control-attribution{background:rgba(12,43,34,.55)!important;color:rgba(255,255,255,.55)!important;font-size:9px!important}
+.leaflet-control-attribution a{color:rgba(255,255,255,.55)!important}
+.rail-label{color:${labelColor};font-size:11px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px ${labelHalo},0 0 4px ${labelHalo},0 0 4px ${labelHalo};white-space:nowrap;text-align:center}
+.rail-count{color:#C9A45C;font-size:10px;font-weight:800;text-shadow:0 0 4px ${labelHalo},0 0 4px ${labelHalo};white-space:nowrap;text-align:center}
 </style>
 </head>
 <body>
@@ -335,8 +339,8 @@ html,body,#m{margin:0;height:100%;background:#F5EFE3;font-family:-apple-system,B
 <script>
 var DATA = ${payload};
 var CDNS = ${JSON.stringify(LEAFLET_CDNS)};
-var TILE_BASE = ${JSON.stringify(TILE_BASE)};
-var TILE_LABELS = ${JSON.stringify(TILE_LABELS)};
+var TILE_BASE = ${JSON.stringify(dark ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}' : TILE_BASE)};
+var TILE_LABELS = ${JSON.stringify(dark ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}' : TILE_LABELS)};
 
 function fail(text) {
   var msg = document.getElementById('msg');
@@ -379,10 +383,10 @@ function init() {
   DATA.routes.forEach(function (r) {
     var ll = [[r.from.lat, r.from.lng], [r.to.lat, r.to.lng]];
     if (r.upcoming) {
-      L.polyline(ll, { color: '#4E7D74', weight: 2.5, opacity: 0.85, dashArray: '6 7' }).addTo(map);
+      L.polyline(ll, { color: '#7FA8A0', weight: 2.5, opacity: 0.95, dashArray: '6 7' }).addTo(map);
     } else {
       var w = 2.5 + Math.min(3.5, (r.count - 1) * 1.2);
-      L.polyline(ll, { color: '#0E3B2E', weight: w + 2.4, opacity: 0.9 }).addTo(map);
+      L.polyline(ll, { color: '#081F17', weight: w + 2.4, opacity: 0.9 }).addTo(map);
       L.polyline(ll, { color: '#C9A45C', weight: w, opacity: 0.98 }).addTo(map);
       if (r.count > 1) {
         var mid = [(r.from.lat + r.to.lat) / 2, (r.from.lng + r.to.lng) / 2];
@@ -397,7 +401,7 @@ function init() {
   DATA.stations.forEach(function (st) {
     var r = 4.5 + Math.min(4, Math.max(0, st.visits - 1) * 1.1);
     L.circleMarker([st.lat, st.lng], {
-      radius: r, color: '#C9A45C', weight: 2, fillColor: '#0E3B2E', fillOpacity: 1,
+      radius: r, color: '#0E3B2E', weight: 2, fillColor: '#C9A45C', fillOpacity: 1,
     }).addTo(map);
     L.marker([st.lat, st.lng], {
       interactive: false,

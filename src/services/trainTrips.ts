@@ -24,6 +24,8 @@ export interface TrainTrip {
   arrDate: string;
   /** 到达时间 HH:mm */
   arrTime: string;
+  /** 车型，如 CR400AF / CRH380A（可选，旧数据无此字段） */
+  trainModel?: string;
   seat?: string;
   /** 票价原文，如 ¥553 */
   price?: string;
@@ -88,6 +90,7 @@ export function validateTrainTrip(raw: unknown): TrainTrip | null {
     depTime,
     arrDate: raw.arrDate,
     arrTime,
+    trainModel: optString(raw.trainModel)?.toUpperCase(),
     seat: optString(raw.seat),
     price: optString(raw.price),
     companions: optString(raw.companions),
@@ -301,7 +304,7 @@ export function stubDraftFromTrainTrip(
   return {
     kind: 'train',
     title: `${trip.fromStation} → ${trip.toStation}`,
-    subtitle: trip.trainNo,
+    subtitle: trip.trainModel ? `${trip.trainNo} · ${trip.trainModel}` : trip.trainNo,
     date: trip.depDate,
     time: trip.depTime,
     from: trip.fromStation,

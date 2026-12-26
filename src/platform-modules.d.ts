@@ -22,6 +22,8 @@ declare module '*/components/RailMap' {
   export function RailMap(props: {
     data: import('./components/mapHtml').RailMapHtmlData;
     height: number;
+    dark?: boolean;
+    borderless?: boolean;
   }): import('react').JSX.Element;
 }
 

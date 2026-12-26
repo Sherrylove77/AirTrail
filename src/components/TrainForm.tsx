@@ -13,6 +13,7 @@ import {
   trainTimeError,
   type TrainTrip,
 } from '../services/trainTrips';
+import { COMMON_TRAIN_MODELS } from '../services/railStats';
 import { addDays, deviceToday, formatDateLabel } from '../services/time';
 import { useApp } from '../state/AppContext';
 import { colors, radius } from '../theme';
@@ -104,6 +105,7 @@ export function TrainForm({
   const [depTime, setDepTime] = useState(existing?.depTime ?? '');
   const [arrDate, setArrDate] = useState(existing?.arrDate ?? deviceToday());
   const [arrTime, setArrTime] = useState(existing?.arrTime ?? '');
+  const [trainModel, setTrainModel] = useState(existing?.trainModel ?? '');
   const [seat, setSeat] = useState(existing?.seat ?? '');
   const [price, setPrice] = useState(existing?.price ?? '');
   const [companions, setCompanions] = useState(existing?.companions ?? '');
@@ -147,6 +149,7 @@ export function TrainForm({
         depTime,
         arrDate,
         arrTime,
+        trainModel: trainModel.trim().toUpperCase() || undefined,
         seat: seat.trim() || undefined,
         price: price.trim() || undefined,
         companions: companions.trim() || undefined,
@@ -272,6 +275,22 @@ export function TrainForm({
             <Text style={styles.smallBtnText}>跨夜车次：到达日期设为次日</Text>
           </Pressable>
         )}
+      </Section>
+
+      <Section title="车型（可选）" accent={colors.accent}>
+        <Field
+          label="车型"
+          value={trainModel}
+          onChange={setTrainModel}
+          placeholder="如 CR400AF / CRH380A，不确定可留空"
+          autoCapitalize="characters"
+        />
+        <Chips
+          options={COMMON_TRAIN_MODELS.map((m) => ({ label: m, value: m }))}
+          value={trainModel.trim().toUpperCase()}
+          onChange={setTrainModel}
+        />
+        <Text style={styles.note}>填了车型会进入铁路专页的列车收藏；不确定就留空，按车次字头归类。</Text>
       </Section>
 
       <Section title="座位与票价" accent={colors.accentViolet}>

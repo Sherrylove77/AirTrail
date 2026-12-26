@@ -31,6 +31,8 @@ export default function RootLayout() {
           <Stack.Screen name="tickets/[id]" options={{ title: '票根详情' }} />
           <Stack.Screen name="tickets/edit" options={{ title: '票根' }} />
           <Stack.Screen name="train/edit" options={{ title: '动车记录' }} />
+          <Stack.Screen name="rail/index" options={{ title: '铁路足迹' }} />
+          <Stack.Screen name="rail/station/[name]" options={{ title: '车站' }} />
         </Stack>
         <FirstRunGuide />
       </AppProvider>

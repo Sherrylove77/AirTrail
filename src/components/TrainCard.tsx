@@ -44,6 +44,7 @@ export function TrainCard({
   const meta = [
     formatDateLabel(trip.depDate),
     duration ? formatDuration(duration) : null,
+    trip.trainModel,
     trip.seat ? `座位 ${trip.seat}` : null,
     trip.price,
   ]
