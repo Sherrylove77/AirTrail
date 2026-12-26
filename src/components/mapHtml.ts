@@ -286,3 +286,137 @@ loadCss(0);
 </body>
 </html>`;
 }
+
+export interface RailMapHtmlRoute {
+  from: { name: string; lat: number; lng: number };
+  to: { name: string; lat: number; lng: number };
+  count: number;
+  upcoming: boolean;
+}
+
+export interface RailMapHtmlStation {
+  name: string;
+  lat: number;
+  lng: number;
+  visits: number;
+}
+
+export interface RailMapHtmlData {
+  routes: RailMapHtmlRoute[];
+  stations: RailMapHtmlStation[];
+}
+
+/**
+ * 生成「铁路足迹地图」：米纸底 + Esri 浅灰瓦片（与航班地图同源），
+ * 已乘路线深绿衬底 + 鎏金实线（轨道双线感，重复路线加粗并标 ×N），
+ * 待出发云青虚线，站点深绿圆点 + 鎏金描边 + 站名标签。
+ * 卡片内嵌静态图：禁用拖拽/缩放，避免与足迹页滚动冲突。
+ */
+export function buildRailHtml(data: RailMapHtmlData): string {
+  const payload = JSON.stringify(data).replace(/</g, '\\u003c');
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<style>
+html,body,#m{margin:0;height:100%;background:#F5EFE3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#55665C;font-size:13px;padding:16px;text-align:center}
+.leaflet-container{background:#F5EFE3}
+.leaflet-control-attribution{background:rgba(255,255,255,.72)!important;color:#7E8B80!important;font-size:9px!important}
+.leaflet-control-attribution a{color:#55665C!important}
+.rail-label{color:#0E3B2E;font-size:11px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px #FFFFFF,0 0 4px #FFFFFF,0 0 4px #FFFFFF;white-space:nowrap;text-align:center}
+.rail-count{color:#9C752F;font-size:10px;font-weight:800;text-shadow:0 0 4px #FFFFFF,0 0 4px #FFFFFF;white-space:nowrap;text-align:center}
+</style>
+</head>
+<body>
+<div id="m"></div>
+<div id="msg">铁路地图加载中…</div>
+<script>
+var DATA = ${payload};
+var CDNS = ${JSON.stringify(LEAFLET_CDNS)};
+var TILE_BASE = ${JSON.stringify(TILE_BASE)};
+var TILE_LABELS = ${JSON.stringify(TILE_LABELS)};
+
+function fail(text) {
+  var msg = document.getElementById('msg');
+  if (msg) { msg.textContent = text; }
+}
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function loadCss(i) {
+  if (i >= CDNS.length) { fail('地图组件加载失败，请检查网络后重试'); return; }
+  var link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = CDNS[i] + 'leaflet.css';
+  link.onerror = function () { loadCss(i + 1); };
+  document.head.appendChild(link);
+  loadJs(0);
+}
+function loadJs(i) {
+  if (i >= CDNS.length) { fail('地图组件加载失败，请检查网络后重试'); return; }
+  var script = document.createElement('script');
+  script.src = CDNS[i] + 'leaflet.js';
+  script.onload = function () { init(); };
+  script.onerror = function () { loadJs(i + 1); };
+  document.head.appendChild(script);
+}
+function init() {
+  var msg = document.getElementById('msg');
+  if (msg) msg.remove();
+  if (typeof L === 'undefined') { fail('地图组件加载失败，请检查网络后重试'); return; }
+
+  var map = L.map('m', {
+    zoomControl: false, attributionControl: true,
+    dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
+    touchZoom: false, boxZoom: false, keyboard: false,
+  });
+  L.tileLayer(TILE_BASE, { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(map);
+  L.tileLayer(TILE_LABELS, { maxZoom: 16 }).addTo(map);
+
+  var bounds = [];
+  DATA.routes.forEach(function (r) {
+    var ll = [[r.from.lat, r.from.lng], [r.to.lat, r.to.lng]];
+    if (r.upcoming) {
+      L.polyline(ll, { color: '#4E7D74', weight: 2.5, opacity: 0.85, dashArray: '6 7' }).addTo(map);
+    } else {
+      var w = 2.5 + Math.min(3.5, (r.count - 1) * 1.2);
+      L.polyline(ll, { color: '#0E3B2E', weight: w + 2.4, opacity: 0.9 }).addTo(map);
+      L.polyline(ll, { color: '#C9A45C', weight: w, opacity: 0.98 }).addTo(map);
+      if (r.count > 1) {
+        var mid = [(r.from.lat + r.to.lat) / 2, (r.from.lng + r.to.lng) / 2];
+        L.marker(mid, {
+          interactive: false,
+          icon: L.divIcon({ className: 'rail-count', html: '×' + r.count, iconSize: [36, 16], iconAnchor: [18, 8] }),
+        }).addTo(map);
+      }
+    }
+    bounds.push(ll[0], ll[1]);
+  });
+  DATA.stations.forEach(function (st) {
+    var r = 4.5 + Math.min(4, Math.max(0, st.visits - 1) * 1.1);
+    L.circleMarker([st.lat, st.lng], {
+      radius: r, color: '#C9A45C', weight: 2, fillColor: '#0E3B2E', fillOpacity: 1,
+    }).addTo(map);
+    L.marker([st.lat, st.lng], {
+      interactive: false,
+      icon: L.divIcon({ className: 'rail-label', html: esc(st.name), iconSize: [90, 16], iconAnchor: [45, -9] }),
+    }).addTo(map);
+    bounds.push([st.lat, st.lng]);
+  });
+
+  if (bounds.length > 1) {
+    map.fitBounds(bounds, { padding: [34, 34], maxZoom: 9 });
+  } else if (bounds.length === 1) {
+    map.setView(bounds[0], 8);
+  } else {
+    map.setView([32, 112], 4);
+  }
+  setTimeout(function () { map.invalidateSize(); }, 200);
+}
+loadCss(0);
+</script>
+</body>
+</html>`;
+}

@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AircraftImage } from '../../components/AircraftImage';
 import { Donut, DonutLegend, type DonutSlice } from '../../components/Donut';
 import { FitText } from '../../components/FitText';
 import { FootprintMap } from '../../components/FootprintMap';
+import { RailMap } from '../../components/RailMap';
 import { RankBar } from '../../components/Kpi';
 import { kpiValueFontSize } from '../../components/kpiLayout';
 import type { FootprintData } from '../../components/mapHtml';
@@ -16,6 +17,7 @@ import { FlagRow, MrzStrip } from '../../components/TravelDocs';
 import { countryName, flagEmoji } from '../../services/airports';
 import { endClock } from '../../services/flightModel';
 import { completedTrips, computeFootprint } from '../../services/stats';
+import { buildRailMapData } from '../../services/railMap';
 import { computeRailStats, type TrainTrip } from '../../services/trainTrips';
 import {
   FOOTPRINT_SECTION_LABEL,
@@ -147,6 +149,8 @@ function RailCard({
   onAddTrain: () => void;
 }) {
   const rail = computeRailStats(trainTrips, now);
+  const railMap = useMemo(() => buildRailMapData(trainTrips, now), [trainTrips, now]);
+  const { width: windowWidth } = useWindowDimensions();
   const maxRoute = rail.routes[0]?.count ?? 1;
   const empty = trainTrips.length === 0;
   const railHours = Math.floor(rail.totalMinutes / 60);
@@ -218,6 +222,24 @@ function RailCard({
               </View>
             ))}
           </View>
+          {railMap.stations.length > 0 ? (
+            <View style={styles.railMapWrap}>
+              <RailMap
+                data={{ routes: railMap.routes, stations: railMap.stations }}
+                height={windowWidth >= 700 ? 250 : 196}
+              />
+              <Text style={styles.railMapCaption} numberOfLines={2}>
+                鎏金实线为已乘路线（重复加粗标次数），云青虚线为待出发
+                {railMap.unlocated.length > 0
+                  ? `；${railMap.unlocated.length} 个车站暂未定位，未在地图显示`
+                  : ''}
+              </Text>
+            </View>
+          ) : railMap.unlocated.length > 0 ? (
+            <Text style={styles.dim}>
+              {railMap.unlocated.length} 个车站暂未定位，地图待坐标补齐后显示
+            </Text>
+          ) : null}
           {rail.routes.length > 0 ? (
             <>
               <Text style={styles.railSubTitle}>常乘路线</Text>
@@ -876,6 +898,8 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   railSubTitle: { color: colors.text, fontSize: 14, fontWeight: '800', marginTop: 16, marginBottom: 4 },
+  railMapWrap: { marginTop: 14, gap: 6 },
+  railMapCaption: { color: colors.textFaint, fontSize: 11, lineHeight: 15 },
   railEmpty: { gap: 12 },
   railEmptyText: { color: colors.textDim, fontSize: 13, lineHeight: 19 },
   railAddBtn: {

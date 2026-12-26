@@ -18,6 +18,13 @@ declare module '*/components/FootprintMap' {
   }): import('react').JSX.Element;
 }
 
+declare module '*/components/RailMap' {
+  export function RailMap(props: {
+    data: import('./components/mapHtml').RailMapHtmlData;
+    height: number;
+  }): import('react').JSX.Element;
+}
+
 declare module '*/services/secureStore' {
   export function getSecret(key: string): Promise<string>;
   export function setSecret(key: string, value: string): Promise<void>;
