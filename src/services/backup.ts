@@ -3,6 +3,11 @@ import { bytesToUtf8, utf8ToBytes } from '@noble/ciphers/utils.js';
 import { scryptAsync } from '@noble/hashes/scrypt.js';
 import type { Flight, PassportDoc, Settings, Trip, VisaDoc } from '../types';
 import { isDemoTripId } from './demo';
+import {
+  sortStubs,
+  validateTicketStub,
+  type TicketStub,
+} from './ticketStubs';
 import { DEFAULT_SETTINGS, validatePassport, validateVisa } from './storage';
 
 /**
@@ -22,6 +27,12 @@ const KDF = { name: 'scrypt', N: 65536, r: 8, p: 1, dkLen: 32 } as const;
 const SALT_BYTES = 16;
 const NONCE_BYTES = 24;
 
+/** 备份中的票根：照片以 base64 内嵌（本机 photoUri 不跨设备），无照片时两字段缺省 */
+export interface BackupTicketStub extends Omit<TicketStub, 'photoUri'> {
+  photoBase64?: string;
+  photoMime?: string;
+}
+
 export interface BackupPayload {
   app: 'airtrail';
   backupVersion: number;
@@ -30,6 +41,8 @@ export interface BackupPayload {
   settings: Settings;
   /** null 表示备份不含证件 */
   documents: { passports: PassportDoc[]; visas: VisaDoc[] } | null;
+  /** null 表示备份不含票根册（旧备份或用户勾选排除）；恢复时保留本机票根 */
+  ticketStubs: BackupTicketStub[] | null;
 }
 
 export interface BackupSummary {
@@ -38,6 +51,8 @@ export interface BackupSummary {
   includesDocuments: boolean;
   passportCount: number;
   visaCount: number;
+  includesTicketStubs: boolean;
+  ticketStubCount: number;
 }
 
 export type RestoreMode = 'merge' | 'overwrite';
@@ -52,6 +67,11 @@ export interface RestoreResult {
   addedTrips: number;
   skippedTrips: number;
   addedDocuments: number;
+  /** 恢复后的票根（照片仍为 base64，调用方写回沙箱文件后补 photoUri） */
+  ticketStubs: BackupTicketStub[];
+  /** 票根是否被备份内容改动（备份不含票根时为 false，保留本机票根） */
+  ticketStubsChanged: boolean;
+  addedTicketStubs: number;
 }
 
 export type RandomBytes = (length: number) => Uint8Array;
@@ -107,6 +127,8 @@ export function buildBackupPayload(input: {
   passports: PassportDoc[];
   visas: VisaDoc[];
   includeDocuments: boolean;
+  /** 票根册（默认包含）；null 表示用户勾选排除。照片 base64 由调用方预先读入 */
+  ticketStubs?: BackupTicketStub[] | null;
   createdAt: number;
 }): BackupPayload {
   return {
@@ -122,6 +144,7 @@ export function buildBackupPayload(input: {
     documents: input.includeDocuments
       ? { passports: [...input.passports], visas: [...input.visas] }
       : null,
+    ticketStubs: input.ticketStubs ? sortStubs(input.ticketStubs) : null,
   };
 }
 
@@ -200,6 +223,12 @@ function sanitizePayload(raw: unknown): BackupPayload {
         : [],
     };
   }
+  let ticketStubs: BackupPayload['ticketStubs'] = null;
+  if (Array.isArray(raw.ticketStubs)) {
+    ticketStubs = raw.ticketStubs
+      .map(sanitizeBackupStub)
+      .filter((s): s is BackupTicketStub => s !== null);
+  }
   return {
     app: 'airtrail',
     backupVersion: raw.backupVersion,
@@ -207,7 +236,28 @@ function sanitizePayload(raw: unknown): BackupPayload {
     trips,
     settings: sanitizeSettings(raw.settings),
     documents,
+    ticketStubs,
   };
+}
+
+const MAX_PHOTO_BASE64_LENGTH = 20 * 1024 * 1024;
+
+function sanitizeBackupStub(raw: unknown): BackupTicketStub | null {
+  const stub = validateTicketStub(raw);
+  if (!stub) return null;
+  const { photoUri: _localPath, ...rest } = stub;
+  const record = isRecord(raw) ? raw : {};
+  const photoBase64 =
+    typeof record.photoBase64 === 'string' &&
+    record.photoBase64.length > 0 &&
+    record.photoBase64.length <= MAX_PHOTO_BASE64_LENGTH
+      ? record.photoBase64
+      : undefined;
+  const photoMime =
+    photoBase64 && typeof record.photoMime === 'string' && record.photoMime.startsWith('image/')
+      ? record.photoMime
+      : undefined;
+  return { ...rest, photoBase64, photoMime };
 }
 
 export function summarizeBackup(payload: BackupPayload): BackupSummary {
@@ -217,6 +267,8 @@ export function summarizeBackup(payload: BackupPayload): BackupSummary {
     includesDocuments: payload.documents !== null,
     passportCount: payload.documents?.passports.length ?? 0,
     visaCount: payload.documents?.visas.length ?? 0,
+    includesTicketStubs: payload.ticketStubs !== null,
+    ticketStubCount: payload.ticketStubs?.length ?? 0,
   };
 }
 
@@ -325,6 +377,7 @@ export function applyBackup(
     passports: PassportDoc[];
     visas: VisaDoc[];
     settings: Settings;
+    ticketStubs?: TicketStub[];
   },
   payload: BackupPayload,
   mode: RestoreMode,
@@ -373,6 +426,25 @@ export function applyBackup(
     }
   }
 
+  const currentStubs: BackupTicketStub[] = (current.ticketStubs ?? []).map(
+    ({ photoUri: _localPath, ...rest }) => rest,
+  );
+  let ticketStubs = currentStubs;
+  let ticketStubsChanged = false;
+  let addedTicketStubs = 0;
+  if (payload.ticketStubs) {
+    ticketStubsChanged = true;
+    if (mode === 'overwrite') {
+      ticketStubs = sortStubs(payload.ticketStubs);
+      addedTicketStubs = ticketStubs.length;
+    } else {
+      const ids = new Set(currentStubs.map((s) => s.id));
+      const fresh = payload.ticketStubs.filter((s) => !ids.has(s.id));
+      ticketStubs = sortStubs([...currentStubs, ...fresh]);
+      addedTicketStubs = fresh.length;
+    }
+  }
+
   return {
     trips,
     passports,
@@ -382,5 +454,8 @@ export function applyBackup(
     addedTrips,
     skippedTrips,
     addedDocuments,
+    ticketStubs,
+    ticketStubsChanged,
+    addedTicketStubs,
   };
 }

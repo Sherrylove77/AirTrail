@@ -1,6 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PassportDoc, Settings, Trip, VisaDoc } from '../types';
 import { getSecret, setSecret } from '../services/secureStore';
+import {
+  TICKET_STUBS_VERSION,
+  parseTicketStubStore,
+  type TicketStub,
+} from './ticketStubs';
 import { deviceToday } from './time';
 
 const K_TRIPS = 'airtrail.trips.v1';
@@ -11,6 +16,7 @@ const K_PASSPORTS = 'airtrail.passports.v1';
 const K_VISAS = 'airtrail.visas.v1';
 const K_LAST_BACKUP = 'airtrail.lastBackupAt.v1';
 const K_ONBOARDING_DONE = 'airtrail.onboardingDone.v1';
+const K_TICKET_STUBS = 'airtrail.ticketStubs.v1';
 
 export const DEFAULT_SETTINGS: Settings = {
   dataSource: 'live',
@@ -246,4 +252,13 @@ export async function loadOnboardingDone(): Promise<boolean> {
 
 export async function saveOnboardingDone(): Promise<void> {
   await writeJson(K_ONBOARDING_DONE, true);
+}
+
+/** 票根册：独立存储键 + 版本信封，纯本地（照片文件在 App 沙箱，URI 存于票根内） */
+export async function loadTicketStubs(): Promise<TicketStub[]> {
+  return parseTicketStubStore(await readJson<unknown>(K_TICKET_STUBS, null));
+}
+
+export async function saveTicketStubs(stubs: TicketStub[]): Promise<void> {
+  await writeJson(K_TICKET_STUBS, { version: TICKET_STUBS_VERSION, stubs });
 }

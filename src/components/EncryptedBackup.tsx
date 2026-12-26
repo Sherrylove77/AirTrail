@@ -12,6 +12,11 @@ import { useApp } from '../state/AppContext';
 import { colors, radius } from '../theme';
 import { Chips, Section } from './Section';
 
+const STUB_OPTIONS = [
+  { label: '包含票根册', value: 'yes' as const },
+  { label: '不包含票根册', value: 'no' as const },
+];
+
 const DOC_OPTIONS = [
   { label: '不包含证件', value: 'no' as const },
   { label: '包含护照/签证', value: 'yes' as const },
@@ -33,6 +38,7 @@ export function EncryptedBackupSection() {
   const { now, lastBackupAt, createEncryptedBackup, markBackupCompleted, restoreBackup } = useApp();
 
   const [includeDocs, setIncludeDocs] = useState<'no' | 'yes'>('no');
+  const [includeStubs, setIncludeStubs] = useState<'no' | 'yes'>('yes');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [exporting, setExporting] = useState(false);
@@ -64,15 +70,19 @@ export function EncryptedBackupSection() {
     }
     setExporting(true);
     try {
-      const text = await createEncryptedBackup(password, includeDocs === 'yes');
+      const text = await createEncryptedBackup(
+        password,
+        includeDocs === 'yes',
+        includeStubs === 'yes',
+      );
       await shareBackupFile(text, backupFileName(new Date()));
       await markBackupCompleted();
       setPassword('');
       setPasswordConfirm('');
       setExportMessage(
-        includeDocs === 'yes'
-          ? '加密备份已生成（含护照/签证）。请确认已保存到你的云盘，并牢记密码。'
-          : '加密备份已生成（不含证件）。请确认已保存到你的云盘，并牢记密码。',
+        `加密备份已生成（${includeDocs === 'yes' ? '含护照/签证' : '不含证件'}，${
+          includeStubs === 'yes' ? '含票根册及照片' : '不含票根册'
+        }）。请确认已保存到你的云盘，并牢记密码。`,
       );
     } catch (e) {
       setExportError(e instanceof Error ? e.message : '导出备份失败');
@@ -131,9 +141,13 @@ export function EncryptedBackupSection() {
       setRestoreMessage(
         mode === 'overwrite'
           ? `恢复完成：行程已替换为备份中的 ${result.addedTrips} 条` +
-              (preview.documents ? `，证件 ${result.addedDocuments} 份已替换。` : '，本机证件保留。')
+              (preview.documents ? `，证件 ${result.addedDocuments} 份已替换` : '，本机证件保留') +
+              (preview.ticketStubs
+                ? `，票根 ${result.addedTicketStubs} 张已替换。`
+                : '，本机票根保留。')
           : `合并完成：新增行程 ${result.addedTrips} 条（跳过重复 ${result.skippedTrips} 条）` +
-              (preview.documents ? `，新增证件 ${result.addedDocuments} 份。` : '。'),
+              (preview.documents ? `，新增证件 ${result.addedDocuments} 份` : '') +
+              (preview.ticketStubs ? `，新增票根 ${result.addedTicketStubs} 张。` : '。'),
       );
     } catch (e) {
       setRestoreError(e instanceof Error ? e.message : '恢复失败');
@@ -157,10 +171,12 @@ export function EncryptedBackupSection() {
         </Text>
       ) : null}
       <Text style={styles.note}>
-        备份包含全部行程和设置，用你设置的密码加密后生成文件，可保存到 Google
+        备份包含全部行程、设置和票根册（含照片，可勾选排除），用你设置的密码加密后生成文件，可保存到 Google
         Drive、OneDrive 等自己的云盘。API Key 不会写入备份。密码忘了无法恢复，任何人也帮不了，请牢记或存入密码管理器。
       </Text>
 
+      <Chips options={STUB_OPTIONS} value={includeStubs} onChange={setIncludeStubs} />
+      <View style={styles.chipsGap} />
       <Chips options={DOC_OPTIONS} value={includeDocs} onChange={setIncludeDocs} />
       {includeDocs === 'yes' ? (
         <Text style={styles.warn}>
@@ -243,6 +259,10 @@ export function EncryptedBackupSection() {
             {summary.includesDocuments
               ? `含证件：护照 ${summary.passportCount} 份、签证 ${summary.visaCount} 份`
               : '不含证件（恢复时保留本机证件）'}
+            {' · '}
+            {summary.includesTicketStubs
+              ? `含票根 ${summary.ticketStubCount} 张`
+              : '不含票根册（恢复时保留本机票根）'}
           </Text>
           <Chips
             options={MODE_OPTIONS}
@@ -291,6 +311,7 @@ export function EncryptedBackupSection() {
 }
 
 const styles = StyleSheet.create({
+  chipsGap: { height: 10 },
   status: { color: colors.text, fontSize: 14, fontWeight: '600', marginBottom: 6, marginTop: 8 },
   subTitle: { color: colors.text, fontSize: 14, fontWeight: '700', marginTop: 4 },
   input: {

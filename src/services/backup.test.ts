@@ -260,3 +260,79 @@ describe('旧明文 JSON 导入不回归', () => {
     expect(parseImportedTrips(json, added, 6000)).toHaveLength(0);
   });
 });
+
+describe('票根册备份', () => {
+  const stub = {
+    id: 's1',
+    kind: 'show' as const,
+    title: '巡回演唱会',
+    date: '2026-11-01',
+    template: 'noir' as const,
+    createdAt: 10,
+    updatedAt: 10,
+    photoBase64: 'aGVsbG8=',
+    photoMime: 'image/jpeg',
+  };
+
+  it('默认包含票根与照片 base64，摘要计数正确', async () => {
+    const payload = buildBackupPayload({
+      trips: [],
+      settings,
+      passports: [],
+      visas: [],
+      includeDocuments: false,
+      ticketStubs: [stub],
+      createdAt: 5,
+    });
+    expect(summarizeBackup(payload)).toMatchObject({
+      includesTicketStubs: true,
+      ticketStubCount: 1,
+    });
+    const text = await encryptBackup(payload, 'password123', (n) => new Uint8Array(n).fill(7));
+    const restored = await decryptBackup(text, 'password123');
+    expect(restored.ticketStubs?.[0]).toMatchObject({ id: 's1', photoBase64: 'aGVsbG8=' });
+  });
+
+  it('勾选排除时 ticketStubs 为 null，恢复保留本机票根', () => {
+    const payload = buildBackupPayload({
+      trips: [],
+      settings,
+      passports: [],
+      visas: [],
+      includeDocuments: false,
+      ticketStubs: null,
+      createdAt: 6,
+    });
+    const result = applyBackup(
+      { trips: [], passports: [], visas: [], settings, ticketStubs: [{ id: 's1', kind: 'show' as const, title: '巡回演唱会', date: '2026-11-01', template: 'noir' as const, createdAt: 10, updatedAt: 10 }] },
+      payload,
+      'overwrite',
+    );
+    expect(result.ticketStubsChanged).toBe(false);
+    expect(result.ticketStubs.map((s) => s.id)).toEqual(['s1']);
+  });
+
+  it('合并按 id 去重，覆盖整体替换', () => {
+    const payload = buildBackupPayload({
+      trips: [],
+      settings,
+      passports: [],
+      visas: [],
+      includeDocuments: false,
+      ticketStubs: [stub, { ...stub, id: 's2', title: '电影' }],
+      createdAt: 7,
+    });
+    const current = {
+      trips: [],
+      passports: [],
+      visas: [],
+      settings,
+      ticketStubs: [{ id: 's1', kind: 'show' as const, title: '巡回演唱会', date: '2026-11-01', template: 'noir' as const, createdAt: 10, updatedAt: 10 }],
+    };
+    const merged = applyBackup(current, payload, 'merge');
+    expect(merged.addedTicketStubs).toBe(1);
+    expect(merged.ticketStubs.map((s) => s.id).sort()).toEqual(['s1', 's2']);
+    const overwritten = applyBackup(current, payload, 'overwrite');
+    expect(overwritten.addedTicketStubs).toBe(2);
+  });
+});

@@ -14,8 +14,15 @@ import {
   buildBackupPayload,
   encryptBackup,
   type BackupPayload,
+  type BackupTicketStub,
   type RestoreMode,
 } from '../services/backup';
+import {
+  deleteTicketPhoto,
+  readPhotoBase64,
+  writePhotoBase64,
+} from '../services/ticketPhotos';
+import { sortStubs, type TicketStub } from '../services/ticketStubs';
 import { demoFlightForTrip, isDemoTripId, simulateLive } from '../services/demo';
 import {
   arrTimeMs,
@@ -37,11 +44,13 @@ import {
   loadOnboardingDone,
   loadPassports,
   loadSettings,
+  loadTicketStubs,
   loadTrips,
   loadVisas,
   saveLastBackupAt,
   saveOnboardingDone,
   saveSettings,
+  saveTicketStubs,
   saveTrips,
   setApiKey as persistApiKey,
   type Quota,
@@ -87,6 +96,13 @@ interface AppValue {
   now: number;
   passports: PassportDoc[];
   visas: VisaDoc[];
+  ticketStubs: TicketStub[];
+  addTicketStub: (stub: Omit<TicketStub, 'id' | 'createdAt' | 'updatedAt'>) => Promise<TicketStub>;
+  updateTicketStub: (
+    id: string,
+    patch: Partial<Omit<TicketStub, 'id' | 'createdAt'>>,
+  ) => Promise<void>;
+  removeTicketStub: (id: string) => Promise<void>;
   refreshAll: (manual?: boolean) => Promise<void>;
   /** 重新读取本月 API 额度（添加页直接查询后同步显示） */
   syncQuota: () => Promise<void>;
@@ -114,14 +130,23 @@ interface AppValue {
   /** 上次成功导出加密备份的时间（epoch 毫秒），从未备份时为 null */
   lastBackupAt: number | null;
   /** 生成加密备份文件文本（行程+设置，证件按勾选包含，API Key 永不写入） */
-  createEncryptedBackup: (password: string, includeDocuments: boolean) => Promise<string>;
+  createEncryptedBackup: (
+    password: string,
+    includeDocuments: boolean,
+    includeTicketStubs?: boolean,
+  ) => Promise<string>;
   /** 备份文件已分享/保存后记录备份时间 */
   markBackupCompleted: () => Promise<void>;
   /** 把已解密的备份按合并/覆盖模式恢复，并重排提醒、同步设置与证件 */
   restoreBackup: (
     payload: BackupPayload,
     mode: RestoreMode,
-  ) => Promise<{ addedTrips: number; skippedTrips: number; addedDocuments: number }>;
+  ) => Promise<{
+    addedTrips: number;
+    skippedTrips: number;
+    addedDocuments: number;
+    addedTicketStubs: number;
+  }>;
   clearNotice: () => void;
 }
 
@@ -136,6 +161,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [refreshing, setRefreshing] = useState(false);
   const [lastBackupAt, setLastBackupAt] = useState<number | null>(null);
   const [onboardingDone, setOnboardingDone] = useState(true);
+  const [ticketStubs, setTicketStubs] = useState<TicketStub[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const { now, tickNow } = useNow(ready);
   const {
@@ -156,6 +182,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const settingsRef = useRef(settings);
   const apiKeyRef = useRef(apiKey);
   const quotaRef = useRef(quota);
+  const ticketStubsRef = useRef(ticketStubs);
   const busyRef = useRef(false);
 
   const syncQuota = useCallback(async () => {
@@ -183,6 +210,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadedVisas,
         loadedLastBackupAt,
         loadedOnboardingDone,
+        loadedTicketStubs,
       ] = await Promise.all([
         loadTrips(),
         loadSettings(),
@@ -192,6 +220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         loadVisas(),
         loadLastBackupAt(),
         loadOnboardingDone(),
+        loadTicketStubs(),
       ]);
       // 不再内置 API Key：每位用户填写自己的免费 Key（首次引导）。
       // 旧版已存入本机的 Key 不受影响，照常读取使用。
@@ -209,6 +238,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setQuota(loadedQuota);
       setLastBackupAt(loadedLastBackupAt);
       setOnboardingDone(loadedOnboardingDone);
+      ticketStubsRef.current = loadedTicketStubs;
+      setTicketStubs(loadedTicketStubs);
       hydrateDocuments(loadedPassports, loadedVisas);
       persist(list);
       setReady(true);
@@ -445,6 +476,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
 
+  const persistStubs = useCallback((next: TicketStub[]) => {
+    const sorted = sortStubs(next);
+    ticketStubsRef.current = sorted;
+    setTicketStubs(sorted);
+    void saveTicketStubs(sorted);
+  }, []);
+
+  const addTicketStub = useCallback(
+    async (draft: Omit<TicketStub, 'id' | 'createdAt' | 'updatedAt'>) => {
+      const nowMs = Date.now();
+      const stub: TicketStub = { ...draft, id: newId(), createdAt: nowMs, updatedAt: nowMs };
+      persistStubs([stub, ...ticketStubsRef.current]);
+      return stub;
+    },
+    [persistStubs],
+  );
+
+  const updateTicketStub = useCallback(
+    async (id: string, patch: Partial<Omit<TicketStub, 'id' | 'createdAt'>>) => {
+      const prev = ticketStubsRef.current.find((s) => s.id === id);
+      persistStubs(
+        ticketStubsRef.current.map((s) =>
+          s.id === id ? { ...s, ...patch, updatedAt: Date.now() } : s,
+        ),
+      );
+      if (prev?.photoUri && patch.photoUri !== undefined && patch.photoUri !== prev.photoUri) {
+        void deleteTicketPhoto(prev.photoUri);
+      }
+    },
+    [persistStubs],
+  );
+
+  const removeTicketStub = useCallback(
+    async (id: string) => {
+      const prev = ticketStubsRef.current.find((s) => s.id === id);
+      persistStubs(ticketStubsRef.current.filter((s) => s.id !== id));
+      void deleteTicketPhoto(prev?.photoUri);
+    },
+    [persistStubs],
+  );
+
   const updateSettings = useCallback(
     async (patch: Partial<Settings>) => {
       const next = { ...settingsRef.current, ...patch };
@@ -482,13 +554,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const createEncryptedBackup = useCallback(
-    async (password: string, includeDocuments: boolean): Promise<string> => {
+    async (
+      password: string,
+      includeDocuments: boolean,
+      includeTicketStubs = true,
+    ): Promise<string> => {
+      // 票根默认包含；照片读成 base64 内嵌（读不到的照片只丢照片、票根保留）
+      let backupStubs: BackupTicketStub[] | null = null;
+      if (includeTicketStubs) {
+        backupStubs = [];
+        for (const stub of ticketStubsRef.current) {
+          const { photoUri, ...rest } = stub;
+          const photo = photoUri ? await readPhotoBase64(photoUri) : null;
+          backupStubs.push({
+            ...rest,
+            photoBase64: photo?.base64,
+            photoMime: photo?.mime,
+          });
+        }
+      }
       const payload = buildBackupPayload({
         trips: tripsRef.current,
         settings: settingsRef.current,
         passports,
         visas,
         includeDocuments,
+        ticketStubs: backupStubs,
         createdAt: Date.now(),
       });
       return encryptBackup(payload, password, (length) => getRandomBytes(length));
@@ -510,6 +601,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           passports,
           visas,
           settings: settingsRef.current,
+          ticketStubs: ticketStubsRef.current,
         },
         payload,
         mode,
@@ -539,14 +631,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (result.documentsChanged) {
         await replaceDocuments(result.passports, result.visas);
       }
+      if (result.ticketStubsChanged) {
+        // 照片 base64 写回沙箱；合并模式下本机已有票根保留原 photoUri
+        const localPhoto = new Map(
+          ticketStubsRef.current.map((s) => [s.id, s.photoUri] as const),
+        );
+        const restored: TicketStub[] = [];
+        for (const stub of result.ticketStubs) {
+          const { photoBase64, photoMime, ...rest } = stub;
+          let photoUri = localPhoto.get(stub.id);
+          if (photoBase64 && !photoUri) {
+            photoUri = await writePhotoBase64(stub.id, photoBase64, photoMime);
+          }
+          restored.push({ ...rest, photoUri });
+        }
+        persistStubs(restored);
+      }
       persist(scheduled);
       return {
         addedTrips: result.addedTrips,
         skippedTrips: result.skippedTrips,
         addedDocuments: result.addedDocuments,
+        addedTicketStubs: result.addedTicketStubs,
       };
     },
-    [passports, visas, persist, replaceDocuments],
+    [passports, visas, persist, replaceDocuments, persistStubs],
   );
 
   useEffect(() => {
@@ -591,6 +700,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         now,
         passports,
         visas,
+        ticketStubs,
+        addTicketStub,
+        updateTicketStub,
+        removeTicketStub,
         refreshAll,
         syncQuota,
         refreshTrip,

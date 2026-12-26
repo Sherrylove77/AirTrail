@@ -92,9 +92,29 @@ function CardKpi({
   );
 }
 
+
+function TicketAlbumEntry({ count, onPress }: { count: number; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.ticketEntry}>
+      <View style={styles.ticketIcon}>
+        <Ionicons name="ticket-outline" size={20} color={colors.gold} />
+      </View>
+      <View style={styles.ticketText}>
+        <Text style={styles.ticketTitle}>票根册</Text>
+        <Text style={styles.ticketSub}>
+          {count > 0
+            ? `已收藏 ${count} 张 · 航班 / 火车 / 演出 / 电影`
+            : '航班、火车、演出、电影的纪念票根'}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+    </Pressable>
+  );
+}
+
 export default function FootprintScreen() {
   const router = useRouter();
-  const { trips, now, settings } = useApp();
+  const { trips, now, settings, ticketStubs } = useApp();
   const [year, setYear] = useState<YearFilter>('all');
   const [metric, setMetric] = useState<Metric>('airline');
 
@@ -221,6 +241,9 @@ export default function FootprintScreen() {
             </View>
           }
         />
+        <View style={styles.emptyTicketWrap}>
+          <TicketAlbumEntry count={ticketStubs.length} onPress={() => router.push('/tickets')} />
+        </View>
         <EmptyState
           title="还没有足迹"
           subtitle="添加并完成航班后，这里会统计你的里程、机场与航线"
@@ -259,6 +282,8 @@ export default function FootprintScreen() {
         <View style={styles.yearRow}>
           <Chips options={yearOptions} value={year} onChange={setYear} />
         </View>
+
+        <TicketAlbumEntry count={ticketStubs.length} onPress={() => router.push('/tickets')} />
 
         <View style={styles.card}>
           <FootprintMap data={mapData} height={188} rounded={false} bordered={false} />
@@ -449,6 +474,29 @@ const styles = StyleSheet.create({
   },
   passportBtnText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   yearRow: { marginBottom: 14 },
+  emptyTicketWrap: { paddingHorizontal: 20 },
+  ticketEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: 16,
+    marginBottom: 14,
+  },
+  ticketIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ticketText: { flex: 1 },
+  ticketTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  ticketSub: { color: colors.textDim, fontSize: 12, marginTop: 3 },
   card: {
     backgroundColor: colors.primary,
     borderRadius: radius.lg,
