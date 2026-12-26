@@ -54,7 +54,7 @@ export default function AirportDetailScreen() {
     <ScrollView style={styles.safe} contentContainerStyle={styles.content}>
       <Gradient name="night" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <Text style={styles.heroFlag}>{flagEmoji(ref?.country)}</Text>
-        <Text style={styles.heroCode}>{code}</Text>
+        <Text style={styles.heroCode} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15}>{code}</Text>
         <Text style={styles.heroName}>{ref?.name ?? '机场信息待补全'}</Text>
         <Text style={styles.heroMeta}>
           {[ref?.city, ref?.country ? countryName(ref.country) : null].filter(Boolean).join(' · ')}

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteArc } from '../../components/Brand';
+import { FitText } from '../../components/FitText';
 import { FlightCard } from '../../components/FlightCard';
 import { Gradient } from '../../components/Gradient';
 import { Kpi, KpiRow } from '../../components/Kpi';
@@ -116,15 +117,10 @@ function NextFlightCard({
 
         <View style={styles.heroRoute}>
           <View>
-            <Text
-              style={styles.heroCode}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-            >
+            <FitText style={styles.heroCode} maxFontSizeMultiplier={1.15}>
               {f.dep.iata}
-            </Text>
-            <Text style={styles.heroTime}>{endClock(f.dep, 'best')}</Text>
+            </FitText>
+            <FitText style={styles.heroTime}>{endClock(f.dep, 'best')}</FitText>
           </View>
           <View style={styles.heroMid}>
             <Text style={styles.heroDur} numberOfLines={1}>
@@ -142,21 +138,16 @@ function NextFlightCard({
             </Text>
           </View>
           <View style={styles.heroEnd}>
-            <Text
-              style={styles.heroCode}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
-            >
+            <FitText style={styles.heroCode} maxFontSizeMultiplier={1.15}>
               {f.arr.iata}
-            </Text>
-            <Text style={styles.heroTime}>{endClock(f.arr, 'best')}</Text>
+            </FitText>
+            <FitText style={styles.heroTime}>{endClock(f.arr, 'best')}</FitText>
           </View>
         </View>
 
-        <Text style={styles.heroMeta} numberOfLines={1}>
+        <FitText style={styles.heroMeta}>
           {f.flightIata} · {f.airlineName ?? f.airlineIata ?? ''}
-        </Text>
+        </FitText>
 
         {progress != null && progress > 0 && progress < 1 ? (
           <View style={styles.heroTrack}>
@@ -489,7 +480,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 14,
   },
-  heroCode: { color: colors.paper, fontSize: 34, fontWeight: '800', letterSpacing: 2.5, lineHeight: 40, fontVariant: ['tabular-nums'] },
+  heroCode: { color: colors.paper, fontSize: 32, fontWeight: '800', letterSpacing: 1.5, lineHeight: 40, fontVariant: ['tabular-nums'] },
   heroTime: { color: 'rgba(255,255,255,0.92)', fontSize: 16, fontWeight: '700', marginTop: 2 },
   heroEnd: { alignItems: 'flex-end' },
   heroMid: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 8 },

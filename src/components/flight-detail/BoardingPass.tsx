@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AirlineBadge } from '../AirlineBadge';
 import { BrandMark, RouteArc } from '../Brand';
+import { FitText } from '../FitText';
 import { Section } from '../Section';
 import { Barcode } from '../TravelDocs';
 import { endClock } from '../../services/flightModel';
@@ -73,8 +74,8 @@ export function BoardingPass({
         <View style={styles.bpHead}>
           <AirlineBadge code={f.airlineIata} />
           <View style={styles.bpHeadText}>
-            <Text style={styles.bpAirline}>{f.airlineName ?? f.airlineIata ?? ''}</Text>
-            <Text style={styles.bpFlight}>{f.flightIata}</Text>
+            <FitText style={styles.bpAirline}>{f.airlineName ?? f.airlineIata ?? ''}</FitText>
+            <FitText style={styles.bpFlight}>{f.flightIata}</FitText>
           </View>
           <View style={styles.bpDateBlock}>
             <Text style={styles.bpDate}>{shortDate(f.date)}</Text>
@@ -85,32 +86,32 @@ export function BoardingPass({
         </View>
 
         <View style={styles.bpRoute}>
-          <Text style={styles.bpCode}>{f.dep.iata}</Text>
+          <FitText style={styles.bpCode} maxFontSizeMultiplier={1.15}>{f.dep.iata}</FitText>
           <View style={styles.bpArc}>
-            <RouteArc width={104} height={34} />
+            <RouteArc width={84} height={30} />
           </View>
-          <Text style={styles.bpCode}>{f.arr.iata}</Text>
+          <FitText style={styles.bpCode} maxFontSizeMultiplier={1.15}>{f.arr.iata}</FitText>
           <BrandMark size={30} />
         </View>
-        <Text style={styles.bpCities} numberOfLines={1}>
+        <FitText style={styles.bpCities}>
           {f.dep.city ?? f.dep.name ?? ''} → {f.arr.city ?? f.arr.name ?? ''}
-        </Text>
+        </FitText>
 
         <View style={styles.bpTimes}>
           <View style={styles.bpTimesLeft}>
             <Text style={styles.bpCellLabel}>DEPARTS 起飞 / 到达</Text>
-            <Text style={styles.bpTime}>
+            <FitText style={styles.bpTime} maxFontSizeMultiplier={1.15}>
               {endClock(f.dep, 'best')} → {endClock(f.arr, 'best')}
-            </Text>
+            </FitText>
           </View>
           <View style={styles.bpAircraft}>
             <Text style={styles.bpAircraftModel} numberOfLines={1}>
               {f.aircraft?.modelText ?? f.aircraft?.typeCode ?? '机型待补全'}
             </Text>
-            <Text style={styles.bpAircraftMeta}>
+            <FitText style={styles.bpAircraftMeta}>
               {formatDuration(f.durationMin)}
               {totalKm != null ? ` · ${group(totalKm)} km` : ''}
-            </Text>
+            </FitText>
           </View>
         </View>
 
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   bpHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bpHeadText: { flex: 1 },
+  bpHeadText: { flex: 1, minWidth: 0 },
   bpAirline: { color: colors.textDim, fontSize: 12, fontWeight: '700', letterSpacing: 0.5 },
   bpFlight: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 2 },
   bpDateBlock: { alignItems: 'flex-end', gap: 5 },
@@ -209,15 +210,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceHi,
   },
   bpTagText: { color: colors.primary, fontSize: 9, fontWeight: '800', letterSpacing: 0.8 },
-  bpRoute: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 },
-  bpCode: { color: colors.text, fontSize: 38, fontWeight: '800', letterSpacing: 3, fontVariant: ['tabular-nums'] },
-  bpArc: { flex: 1, alignItems: 'center' },
+  bpRoute: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
+  bpCode: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: 1.5, flexShrink: 1, fontVariant: ['tabular-nums'] },
+  bpArc: { flex: 1, minWidth: 40, alignItems: 'center', overflow: 'hidden' },
   bpCities: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   bpTimes: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 12, gap: 12 },
-  bpTimesLeft: { flex: 1 },
-  bpTime: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: 1, marginTop: 2, fontVariant: ['tabular-nums'] },
+  bpTimesLeft: { flex: 1, minWidth: 0 },
+  bpTime: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: 0.5, marginTop: 2, fontVariant: ['tabular-nums'] },
   bpAircraft: {
-    maxWidth: 150,
+    maxWidth: 132,
+    flexShrink: 1,
     backgroundColor: colors.surfaceHi,
     borderRadius: radius.sm,
     paddingHorizontal: 10,

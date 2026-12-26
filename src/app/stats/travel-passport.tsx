@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BrandMark } from '../../components/Brand';
+import { FitText } from '../../components/FitText';
 import { Chips, EmptyState, Section } from '../../components/Section';
 import { FlagRow, MrzStrip } from '../../components/TravelDocs';
 import { countryName, flagEmoji, getAirport } from '../../services/airports';
@@ -81,7 +82,7 @@ export default function TravelPassportScreen() {
         <View style={styles.coverHead}>
           <View>
             <Text style={styles.coverEyebrow}>AIRTRAIL · TRAVEL PASSPORT</Text>
-            <Text style={styles.coverTitle}>旅行护照</Text>
+            <FitText style={styles.coverTitle}>旅行护照</FitText>
             <Text style={styles.coverSub}>
               {(settings.travelerName || 'AIRTRAIL').toUpperCase()} · {title}
             </Text>
@@ -94,25 +95,25 @@ export default function TravelPassportScreen() {
         <View style={styles.divider} />
         <View style={styles.kpiRow}>
           <View style={styles.kpi}>
-            <Text style={styles.kpiValue}>{fp.completedCount}</Text>
+            <FitText style={styles.kpiValue}>{fp.completedCount}</FitText>
             <Text style={styles.kpiLabel}>FLIGHTS 航班段</Text>
           </View>
           <View style={styles.kpi}>
-            <Text style={styles.kpiValue}>{fmt(fp.totalKm)}</Text>
+            <FitText style={styles.kpiValue}>{fmt(fp.totalKm)}</FitText>
             <Text style={styles.kpiLabel}>DISTANCE 里程 km</Text>
           </View>
         </View>
         <View style={styles.kpiRow}>
           <View style={styles.kpi}>
-            <Text style={styles.kpiValue}>{Math.round(fp.totalMinutes / 60)}h</Text>
+            <FitText style={styles.kpiValue}>{Math.round(fp.totalMinutes / 60)}h</FitText>
             <Text style={styles.kpiLabel}>IN THE AIR 空中时长</Text>
           </View>
           <View style={styles.kpi}>
-            <Text style={styles.kpiValue}>{fp.airportCount}</Text>
+            <FitText style={styles.kpiValue}>{fp.airportCount}</FitText>
             <Text style={styles.kpiLabel}>AIRPORTS 机场</Text>
           </View>
           <View style={styles.kpi}>
-            <Text style={styles.kpiValue}>{fp.countryCount}</Text>
+            <FitText style={styles.kpiValue}>{fp.countryCount}</FitText>
             <Text style={styles.kpiLabel}>COUNTRIES 国家/地区</Text>
           </View>
         </View>
@@ -160,9 +161,9 @@ export default function TravelPassportScreen() {
                 onPress={() => router.push(`/flight/${trip.id}`)}
                 style={[styles.stamp, { borderColor: color, transform: [{ rotate: `${(i % 5) - 2}deg` }] }]}
               >
-                <Text style={[styles.stampRoute, { color }]}>
+                <FitText style={[styles.stampRoute, { color }]}>
                   {f.dep.iata} → {f.arr.iata}
-                </Text>
+                </FitText>
                 <Text style={[styles.stampMeta, { color }]}>
                   {trip.date} · {f.flightNumber ?? trip.flightIata}
                 </Text>

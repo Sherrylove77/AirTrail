@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AircraftImage } from '../../components/AircraftImage';
 import { Donut, DonutLegend, type DonutSlice } from '../../components/Donut';
+import { FitText } from '../../components/FitText';
 import { FootprintMap } from '../../components/FootprintMap';
 import { RankBar } from '../../components/Kpi';
 import { kpiValueFontSize } from '../../components/kpiLayout';
@@ -163,9 +164,7 @@ function RailCard({
     <View style={styles.railCard}>
       <View style={styles.railHead}>
         <View style={styles.railHeadText}>
-          <Text style={styles.railTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            MY TRAINS
-          </Text>
+          <FitText style={styles.railTitle}>MY TRAINS</FitText>
           <Text style={styles.railSub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {(travelerName || 'AIRTRAIL').toUpperCase()} · 铁路足迹
           </Text>
@@ -425,7 +424,7 @@ export default function FootprintScreen() {
           <FlagRow countries={fp.countries.map((c) => c.code)} itemStyle={styles.flagOnDark} />
           <View style={styles.cardHead}>
             <View style={styles.cardHeadText}>
-              <Text style={styles.cardTitle}>MY FLIGHTS</Text>
+              <FitText style={styles.cardTitle}>MY FLIGHTS</FitText>
               <Text style={styles.cardSub}>
                 {(settings.travelerName || 'AIRTRAIL').toUpperCase()} · 云迹飞行护照
               </Text>
@@ -556,9 +555,9 @@ export default function FootprintScreen() {
     longest: fp.longest ? (
         <Section title="最远的一段" accent={colors.accentCoral}>
           <View style={styles.longest}>
-            <Text style={styles.longestRoute}>
+            <FitText style={styles.longestRoute}>
               {fp.longest.from} → {fp.longest.to}
-            </Text>
+            </FitText>
             <Text style={styles.longestKm}>{formatKm(fp.longest.km)} km</Text>
           </View>
         </Section>
@@ -779,7 +778,7 @@ const styles = StyleSheet.create({
   cardKpiChevron: { color: colors.gold, fontSize: 18, fontWeight: '800' },
   cardBody: { padding: 16, paddingTop: 14, gap: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardHeadText: { flex: 1 },
+  cardHeadText: { flex: 1, minWidth: 0 },
   cardTitle: { color: colors.paper, fontSize: 24, fontWeight: '800', letterSpacing: 1.5 },
   cardSub: { color: 'rgba(255,255,255,0.65)', fontSize: 11, letterSpacing: 1, marginTop: 4 },
   cardSeal: {

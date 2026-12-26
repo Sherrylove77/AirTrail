@@ -9,6 +9,7 @@ import { RouteArc } from '../../components/Brand';
 import { BoardingPass } from '../../components/flight-detail/BoardingPass';
 import { buildRows, compass, group, REMINDER_OPTIONS } from '../../components/flight-detail/helpers';
 import { AirportBlock, Stat } from '../../components/flight-detail/parts';
+import { FitText } from '../../components/FitText';
 import { FlightMap } from '../../components/FlightMap';
 import { Gradient } from '../../components/Gradient';
 import { CountdownBanner, ProgressBar } from '../../components/ProgressBar';
@@ -216,6 +217,11 @@ export default function FlightDetailScreen() {
       <Stack.Screen
         options={{
           title: `${f.flightIata} · ${f.dep.iata} → ${f.arr.iata}`,
+          headerTitle: () => (
+            <FitText style={styles.headerTitle} maxFontSizeMultiplier={1.1}>
+              {`${f.flightIata} · ${f.dep.iata} → ${f.arr.iata}`}
+            </FitText>
+          ),
           headerRight: () => (
             <Pressable onPress={() => void onShare()} style={styles.shareBtn} hitSlop={8}>
               <Ionicons name="share-outline" size={16} color={colors.accent} />
@@ -235,35 +241,31 @@ export default function FlightDetailScreen() {
           <View style={styles.heroTop}>
             <AirlineBadge code={f.airlineIata} />
             <View style={styles.heroText}>
-              <Text style={styles.flightNo}>{f.flightIata}</Text>
-              <Text style={styles.airline}>{f.airlineName ?? f.airlineIata ?? ''}</Text>
+              <FitText style={styles.flightNo}>{f.flightIata}</FitText>
+              <FitText style={styles.airline}>{f.airlineName ?? f.airlineIata ?? ''}</FitText>
             </View>
             <StatusPill info={status} />
           </View>
 
-          <Text style={styles.dateText}>
+          <FitText style={styles.dateText}>
             {formatDateLabel(f.date)} · {sourceText(f)}
-          </Text>
+          </FitText>
 
           <View style={styles.route}>
             <View style={styles.end}>
-              <Text style={styles.code}>{f.dep.iata}</Text>
-              <Text style={styles.city} numberOfLines={1}>
-                {f.dep.city ?? f.dep.name ?? ''}
-              </Text>
-              <Text style={styles.time}>{endClock(f.dep, 'best')}</Text>
+              <FitText style={styles.code} maxFontSizeMultiplier={1.15}>{f.dep.iata}</FitText>
+              <FitText style={styles.city}>{f.dep.city ?? f.dep.name ?? ''}</FitText>
+              <FitText style={styles.time}>{endClock(f.dep, 'best')}</FitText>
             </View>
             <View style={styles.mid}>
-              <Text style={styles.duration}>{formatDuration(f.durationMin)}</Text>
+              <FitText style={styles.duration}>{formatDuration(f.durationMin)}</FitText>
               <RouteArc width={88} height={30} progress={progress != null && progress > 0 ? progress : null} />
               {total != null ? <Text style={styles.midKm}>{group(total)} km</Text> : null}
             </View>
             <View style={[styles.end, styles.endRight]}>
-              <Text style={styles.code}>{f.arr.iata}</Text>
-              <Text style={styles.city} numberOfLines={1}>
-                {f.arr.city ?? f.arr.name ?? ''}
-              </Text>
-              <Text style={styles.time}>{endClock(f.arr, 'best')}</Text>
+              <FitText style={styles.code} maxFontSizeMultiplier={1.15}>{f.arr.iata}</FitText>
+              <FitText style={styles.city}>{f.arr.city ?? f.arr.name ?? ''}</FitText>
+              <FitText style={styles.time}>{endClock(f.arr, 'best')}</FitText>
             </View>
           </View>
 
@@ -564,6 +566,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   shareBtnText: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  headerTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: 0.3 },
   hero: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -576,17 +579,17 @@ const styles = StyleSheet.create({
   },
   heroStrip: { position: 'absolute', top: 0, left: 0, right: 0, height: 3, opacity: 0.9 },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  heroText: { flex: 1 },
+  heroText: { flex: 1, minWidth: 0 },
   flightNo: { color: colors.text, fontSize: 18, fontWeight: '800' },
   airline: { color: colors.textDim, fontSize: 13, marginTop: 1 },
   dateText: { color: colors.textDim, fontSize: 13, marginTop: 12 },
   route: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 10 },
-  end: { flex: 1 },
+  end: { flex: 1, minWidth: 0 },
   endRight: { alignItems: 'flex-end' },
-  code: { color: colors.text, fontSize: 40, fontWeight: '800', letterSpacing: 2.5, fontVariant: ['tabular-nums'] },
+  code: { color: colors.text, fontSize: 36, fontWeight: '800', letterSpacing: 1.5, fontVariant: ['tabular-nums'] },
   city: { color: colors.textDim, fontSize: 13, marginTop: 2 },
   time: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: 6, fontVariant: ['tabular-nums'] },
-  mid: { width: 88, alignItems: 'center', paddingBottom: 8, gap: 5 },
+  mid: { width: 80, flexShrink: 1, alignItems: 'center', paddingBottom: 8, gap: 5 },
   duration: { color: colors.textDim, fontSize: 12 },
   midLine: { width: '100%', height: 2, backgroundColor: colors.border, borderRadius: 1 },
   midKm: { color: colors.textFaint, fontSize: 11 },

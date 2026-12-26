@@ -50,7 +50,7 @@ export default function MileageScreen() {
     <ScrollView style={styles.safe} contentContainerStyle={styles.content}>
       <Gradient name="night" start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <Text style={styles.heroLabel}>DISTANCE · 总里程</Text>
-        <Text style={styles.heroValue}>
+        <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15}>
           {fmt(fp.totalKm)} <Text style={styles.heroUnit}>km</Text>
         </Text>
         <View style={styles.heroDivider} />

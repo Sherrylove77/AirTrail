@@ -8,6 +8,7 @@ import {
   type TicketStub,
 } from '../services/ticketStubs';
 import { formatDateLabel } from '../services/time';
+import { FitText } from './FitText';
 
 /**
  * 票根卡面（原创模板）：深绿鎏金 / 米纸复古 / 黑金演出 / 极简白。
@@ -77,9 +78,9 @@ export function TicketStubCard({
         </Text>
       ) : null}
       {route && route !== stub.title ? (
-        <Text style={[styles.route, { color: t.text }]} numberOfLines={1}>
+        <FitText style={[styles.route, { color: t.text }]}>
           {route}
-        </Text>
+        </FitText>
       ) : null}
       <View style={[styles.dash, { borderColor: t.line }]} />
       <View style={styles.footRow}>

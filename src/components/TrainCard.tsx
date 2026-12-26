@@ -10,6 +10,7 @@ import {
 } from '../services/trainTrips';
 import { formatCountdown, formatDateLabel, formatDuration } from '../services/time';
 import { colors, radius, shadow } from '../theme';
+import { FitText } from './FitText';
 
 const STATUS_COLOR: Record<string, string> = {
   upcoming: colors.accentTeal,
@@ -57,7 +58,7 @@ export function TrainCard({
       <View style={styles.head}>
         <View style={styles.trainNoWrap}>
           <Ionicons name="train-outline" size={15} color={colors.accent} />
-          <Text style={styles.trainNo}>{trip.trainNo}</Text>
+          <FitText style={styles.trainNo}>{trip.trainNo}</FitText>
         </View>
         <View style={[styles.pill, { borderColor: STATUS_COLOR[status] }]}>
           <Text style={[styles.pillText, { color: STATUS_COLOR[status] }]}>
@@ -68,19 +69,19 @@ export function TrainCard({
 
       <View style={styles.route}>
         <View style={styles.end}>
-          <Text style={styles.station} numberOfLines={1}>
+          <FitText style={styles.station}>
             {trip.fromStation}
-          </Text>
-          <Text style={styles.time}>{trip.depTime}</Text>
+          </FitText>
+          <FitText style={styles.time}>{trip.depTime}</FitText>
         </View>
         <View style={styles.mid}>
           <View style={styles.line} />
           <Ionicons name="chevron-forward" size={14} color={colors.gold} />
         </View>
         <View style={[styles.end, styles.endRight]}>
-          <Text style={styles.station} numberOfLines={1}>
+          <FitText style={styles.station}>
             {trip.toStation}
-          </Text>
+          </FitText>
           <Text style={styles.time}>
             {trip.arrTime}
             {trip.arrDate !== trip.depDate ? <Text style={styles.nextDay}> 次日</Text> : null}

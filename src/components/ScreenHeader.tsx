@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 import { BrandMark } from './Brand';
+import { FitText } from './FitText';
 
 /**
  * 各页顶部的标题栏，统一字号与留白。
@@ -35,9 +36,9 @@ export function ScreenHeader({
         )}
         {right}
       </View>
-      <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+      <FitText style={styles.title} minimumFontScale={0.7}>
         {title}
-      </Text>
+      </FitText>
       {subtitle ? (
         <Text style={styles.sub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
           {subtitle}

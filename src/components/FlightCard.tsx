@@ -14,6 +14,7 @@ import { colors, radius, shadow, toneColor } from '../theme';
 import type { Trip } from '../types';
 import { AirlineBadge } from './AirlineBadge';
 import { RouteArc } from './Brand';
+import { FitText } from './FitText';
 import { Gradient } from './Gradient';
 import { ProgressBar } from './ProgressBar';
 import { StatusPill } from './StatusPill';
@@ -73,7 +74,7 @@ export function FlightCard({
       <View style={styles.top}>
         <AirlineBadge code={f.airlineIata} />
         <View style={styles.topText}>
-          <Text style={styles.flightNo}>{f.flightIata}</Text>
+          <FitText style={styles.flightNo}>{f.flightIata}</FitText>
           <Text style={styles.airline} numberOfLines={1}>
             {f.airlineName ?? f.airlineIata ?? ''}
           </Text>
@@ -83,14 +84,9 @@ export function FlightCard({
 
       <View style={styles.route}>
         <View style={styles.end}>
-          <Text
-            style={styles.code}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.6}
-          >
+          <FitText style={styles.code} maxFontSizeMultiplier={1.15}>
             {f.dep.iata}
-          </Text>
+          </FitText>
           <View style={styles.timeRow}>
             <Text style={[styles.time, depLate ? styles.late : null]}>{endClock(f.dep, 'best')}</Text>
             {depLate ? (
@@ -103,14 +99,9 @@ export function FlightCard({
           <RouteArc width={96} height={30} progress={airborne ? progress : null} />
         </View>
         <View style={[styles.end, styles.endRight]}>
-          <Text
-            style={styles.code}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.6}
-          >
+          <FitText style={styles.code} maxFontSizeMultiplier={1.15}>
             {f.arr.iata}
-          </Text>
+          </FitText>
           <View style={styles.timeRow}>
             <Text style={[styles.time, arrLate ? styles.late : null]}>{endClock(f.arr, 'best')}</Text>
             {arrLate ? (
@@ -158,19 +149,19 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.88, transform: [{ scale: 0.994 }] },
   strip: { position: 'absolute', top: 0, left: 0, right: 0, height: 3, opacity: 0.9 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  topText: { flex: 1 },
+  topText: { flex: 1, minWidth: 0 },
   flightNo: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: 0.3 },
   airline: { color: colors.textDim, fontSize: 12, marginTop: 1 },
   pending: { color: colors.textDim, fontSize: 13, marginTop: 6 },
   route: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 16 },
-  end: { flex: 1 },
+  end: { flex: 1, minWidth: 0 },
   endRight: { alignItems: 'flex-end' },
-  code: { color: colors.text, fontSize: 36, fontWeight: '800', letterSpacing: 2.5, lineHeight: 42, fontVariant: ['tabular-nums'] },
+  code: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: 1.5, lineHeight: 42, fontVariant: ['tabular-nums'] },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   time: { color: colors.text, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
   late: { color: colors.warn },
   planned: { color: colors.textFaint, fontSize: 13, textDecorationLine: 'line-through' },
-  mid: { width: 96, alignItems: 'center', paddingBottom: 6, gap: 6 },
+  mid: { width: 88, flexShrink: 1, alignItems: 'center', paddingBottom: 6, gap: 6 },
   duration: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   midTrack: { width: '100%', height: 14, justifyContent: 'center', alignItems: 'center' },
   midLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.border, borderRadius: 1 },
