@@ -10,8 +10,8 @@ import { Donut, DonutLegend, type DonutSlice } from '../../components/Donut';
 import { FitText } from '../../components/FitText';
 import { FootprintMap } from '../../components/FootprintMap';
 import { RailBoardCard } from '../../components/RailBoardCard';
-import { RailMap } from '../../components/RailMap';
-import { buildRailMapData } from '../../services/railMap';
+import { TransportModeSwitch } from '../../components/TransportModeSwitch';
+import { computeRailOverview } from '../../services/railStats';
 import { RankBar } from '../../components/Kpi';
 import { kpiValueFontSize } from '../../components/kpiLayout';
 import type { FootprintData } from '../../components/mapHtml';
@@ -23,10 +23,12 @@ import { endClock } from '../../services/flightModel';
 import { completedTrips, computeFootprint } from '../../services/stats';
 import {
   FOOTPRINT_SECTION_LABEL,
-  moveFootprintSection,
+  moveVisibleFootprintSection,
   normalizeFootprintOrder,
+  visibleFootprintSections,
   type FootprintSectionId,
 } from '../../services/footprintOrder';
+import type { TransportMode } from '../../types';
 import { formatDateLabel, formatDuration } from '../../services/time';
 import { useApp } from '../../state/AppContext';
 import { colors, radius, toneColor } from '../../theme';
@@ -135,19 +137,59 @@ function TicketAlbumEntry({ count, onPress }: { count: number; onPress: () => vo
   );
 }
 
+function RailEntryRow({
+  icon,
+  title,
+  sub,
+  onPress,
+  last = false,
+}: {
+  icon: 'trophy-outline' | 'train-outline' | 'map-outline';
+  title: string;
+  sub: string;
+  onPress: () => void;
+  last?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.railEntry,
+        last ? styles.railEntryLast : null,
+        pressed ? styles.pressed : null,
+      ]}
+    >
+      <View style={styles.railEntryIcon}>
+        <Ionicons name={icon} size={17} color={colors.accent} />
+      </View>
+      <View style={styles.railEntryText}>
+        <Text style={styles.railEntryTitle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          {title}
+        </Text>
+        <Text style={styles.railEntrySub} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+          {sub}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={17} color={colors.textFaint} />
+    </Pressable>
+  );
+}
+
 export default function FootprintScreen() {
   const router = useRouter();
   const { trips, trainTrips, now, settings, ticketStubs, updateSettings } = useApp();
   const [year, setYear] = useState<YearFilter>('all');
   const [metric, setMetric] = useState<Metric>('airline');
-  const [mapMode, setMapMode] = useState<'flight' | 'rail'>('flight');
+  const mode: TransportMode = settings.transportMode;
+  const setMode = (next: TransportMode) => void updateSettings({ transportMode: next });
   const [editingOrder, setEditingOrder] = useState(false);
   const sectionOrder = normalizeFootprintOrder(settings.footprintOrder);
   function moveSection(id: FootprintSectionId, direction: 'up' | 'down') {
     void updateSettings({
-      footprintOrder: moveFootprintSection(sectionOrder, id, direction),
+      footprintOrder: moveVisibleFootprintSection(sectionOrder, mode, id, direction),
     });
   }
+  const visibleOrder = visibleFootprintSections(sectionOrder, mode);
 
   const years = useMemo(() => {
     const set = new Set<string>();
@@ -180,7 +222,7 @@ export default function FootprintScreen() {
     }),
     [fp],
   );
-  const railMapData = useMemo(() => buildRailMapData(trainTrips, now), [trainTrips, now]);
+  const railOverview = useMemo(() => computeRailOverview(trainTrips, now), [trainTrips, now]);
 
   const slices = useMemo<DonutSlice[]>(() => {
     const push = (
@@ -253,7 +295,7 @@ export default function FootprintScreen() {
     return [line1.padEnd(46, '<').slice(0, 46), line2.padEnd(46, '<').slice(0, 46)];
   }, [now, year, settings.travelerName, fp.flightCount, fp.totalKm, fp.airportCount]);
 
-  if (fp.flightCount === 0) {
+  if (fp.flightCount === 0 && mode === 'flight') {
     return (
       <SafeAreaView style={styles.safe} edges={['top']}>
         <ScreenHeader
@@ -274,25 +316,11 @@ export default function FootprintScreen() {
           }
         />
         <ScrollView contentContainerStyle={styles.emptyTicketWrap}>
-          {sectionOrder
-            .filter((id) => id === 'rail' || id === 'tickets')
-            .map((id) =>
-              id === 'rail' ? (
-                <RailBoardCard
-                  key={id}
-                  trainTrips={trainTrips}
-                  now={now}
-                  onOpen={() => router.push('/rail')}
-                  onAddTrain={() => router.push('/add?kind=train')}
-                />
-              ) : (
-                <TicketAlbumEntry
-                  key={id}
-                  count={ticketStubs.length}
-                  onPress={() => router.push('/tickets')}
-                />
-              ),
-            )}
+          <TransportModeSwitch value={mode} onChange={setMode} />
+          <TicketAlbumEntry
+            count={ticketStubs.length}
+            onPress={() => router.push('/tickets')}
+          />
         </ScrollView>
         <EmptyState
           title="还没有足迹"
@@ -311,42 +339,7 @@ export default function FootprintScreen() {
     flights: (
       <View style={styles.card}>
         <View style={styles.mapWrap}>
-          {mapMode === 'flight' ? (
-            <FootprintMap data={mapData} height={188} rounded={false} bordered={false} />
-          ) : railMapData.stations.length > 0 ? (
-            <RailMap
-              data={{ routes: railMapData.routes, stations: railMapData.stations }}
-              height={188}
-              borderless
-            />
-          ) : (
-            <View style={styles.mapEmpty}>
-              <Text style={styles.mapEmptyText}>暂无可定位的动车车站</Text>
-            </View>
-          )}
-          <View style={styles.mapToggle}>
-            {(
-              [
-                { label: '飞行', value: 'flight' as const },
-                { label: '铁路', value: 'rail' as const },
-              ]
-            ).map((opt) => (
-              <Pressable
-                key={opt.value}
-                onPress={() => setMapMode(opt.value)}
-                style={[styles.mapToggleBtn, mapMode === opt.value ? styles.mapToggleOn : null]}
-              >
-                <Text
-                  style={[
-                    styles.mapToggleText,
-                    mapMode === opt.value ? styles.mapToggleTextOn : null,
-                  ]}
-                >
-                  {opt.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+          <FootprintMap data={mapData} height={188} rounded={false} bordered={false} />
         </View>
         <View style={styles.cardBody}>
           <FlagRow countries={fp.countries.map((c) => c.code)} itemStyle={styles.flagOnDark} />
@@ -388,12 +381,39 @@ export default function FootprintScreen() {
       </View>
     ),
     rail: (
-      <RailBoardCard
-        trainTrips={trainTrips}
-        now={now}
-        onOpen={() => router.push('/rail')}
-        onAddTrain={() => router.push('/add?kind=train')}
-      />
+      <>
+        <RailBoardCard
+          trainTrips={trainTrips}
+          now={now}
+          onOpen={() => router.push('/rail')}
+          onAddTrain={() => router.push('/add?kind=train')}
+        />
+        <Section title="铁路收藏" accent={colors.accent}>
+          <RailEntryRow
+            icon="trophy-outline"
+            title="里程碑"
+            sub={`已达成 ${railOverview.milestones.filter((m) => m.achieved).length} / ${railOverview.milestones.length} 项`}
+            onPress={() => router.push('/rail')}
+          />
+          <RailEntryRow
+            icon="train-outline"
+            title="车型统计"
+            sub={
+              railOverview.collection.length > 0
+                ? `已收藏 ${railOverview.collection.length} 种车型 · 最常乘 ${railOverview.collection[0].label}`
+                : '记录动车并填写车型后生成收藏'
+            }
+            onPress={() => router.push('/rail')}
+          />
+          <RailEntryRow
+            icon="map-outline"
+            title="铁路地图"
+            sub={`${railOverview.stationCount} 个到访车站 · 网络路线大图`}
+            onPress={() => router.push('/map')}
+            last
+          />
+        </Section>
+      </>
     ),
     tickets: (
       <TicketAlbumEntry count={ticketStubs.length} onPress={() => router.push('/tickets')} />
@@ -544,9 +564,13 @@ export default function FootprintScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenHeader
-          eyebrow="TRAVEL LOG"
-          title="飞行足迹"
-          subtitle={`已飞 ${fp.completedCount} 段 · 待飞 ${fp.upcomingCount} 段`}
+          eyebrow={mode === 'flight' ? 'TRAVEL LOG' : 'RAIL LOG'}
+          title={mode === 'flight' ? '飞行足迹' : '铁路足迹'}
+          subtitle={
+            mode === 'flight'
+              ? `已飞 ${fp.completedCount} 段 · 待飞 ${fp.upcomingCount} 段`
+              : `已乘 ${railOverview.completedCount} 段 · 待出发 ${railOverview.upcomingCount} 段`
+          }
           padded={false}
           right={
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -562,9 +586,15 @@ export default function FootprintScreen() {
           }
         />
 
+        <TransportModeSwitch value={mode} onChange={setMode} />
+
         <View style={styles.yearRow}>
           <View style={styles.yearChips}>
-            <Chips options={yearOptions} value={year} onChange={setYear} />
+            {mode === 'flight' ? (
+              <Chips options={yearOptions} value={year} onChange={setYear} />
+            ) : (
+              <Text style={styles.railYearHint}>年份回放在铁路专页</Text>
+            )}
           </View>
           <Pressable
             onPress={() => setEditingOrder((v) => !v)}
@@ -581,10 +611,10 @@ export default function FootprintScreen() {
           </Pressable>
         </View>
         {editingOrder ? (
-          <Text style={styles.orderHint}>点「上移 / 下移」交换组件顺序，顺序会自动保存。</Text>
+          <Text style={styles.orderHint}>点「上移 / 下移」交换当前模式的组件顺序，顺序会自动保存。</Text>
         ) : null}
 
-        {sectionOrder.map((id, index) => (
+        {visibleOrder.map((id, index) => (
           <View key={id}>
             {editingOrder ? (
               <View style={styles.orderBar}>
@@ -601,11 +631,11 @@ export default function FootprintScreen() {
                 </Pressable>
                 <Pressable
                   onPress={() => moveSection(id, 'down')}
-                  disabled={index === sectionOrder.length - 1}
+                  disabled={index === visibleOrder.length - 1}
                   hitSlop={8}
                   style={[
                     styles.orderBtn,
-                    index === sectionOrder.length - 1 ? styles.orderBtnDisabled : null,
+                    index === visibleOrder.length - 1 ? styles.orderBtnDisabled : null,
                   ]}
                 >
                   <Ionicons name="chevron-down" size={16} color={colors.accent} />
@@ -647,6 +677,27 @@ const styles = StyleSheet.create({
   mapToggleText: { color: colors.paper, fontSize: 13, fontWeight: '800' },
   mapToggleTextOn: { color: colors.primary },
   sectionLink: { color: colors.accent, fontSize: 13, fontWeight: '800' },
+  railYearHint: { color: colors.textFaint, fontSize: 13, fontWeight: '600' },
+  railEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSoft,
+  },
+  railEntryLast: { borderBottomWidth: 0, paddingBottom: 2 },
+  railEntryIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: colors.surfaceHi,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  railEntryText: { flex: 1, minWidth: 0 },
+  railEntryTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  railEntrySub: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 32 },
   passportBtn: {

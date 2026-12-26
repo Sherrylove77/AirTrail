@@ -314,6 +314,8 @@ export interface RailMapHtmlStation {
 export interface RailMapHtmlData {
   routes: RailMapHtmlRoute[];
   stations: RailMapHtmlStation[];
+  /** 行驶中列车估算位置（按时刻插值，非实时），可选 */
+  running?: { trainNo: string; lat: number; lng: number; percent: number }[];
 }
 
 /**
@@ -341,6 +343,7 @@ html,body,#m{margin:0;height:100%;background:${bg};font-family:-apple-system,Bli
 .leaflet-control-attribution a{color:rgba(255,255,255,.55)!important}
 .rail-label{color:${labelColor};font-size:12px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px ${labelHalo},0 0 4px ${labelHalo},0 0 4px ${labelHalo};white-space:nowrap;text-align:center}
 .rail-count{color:#C9A45C;font-size:10px;font-weight:800;text-shadow:0 0 4px ${labelHalo},0 0 4px ${labelHalo};white-space:nowrap;text-align:center}
+.rail-running{display:flex;align-items:center;justify-content:center;background:#0E3B2E;color:#F5EFE3;border:1.5px solid #C9A45C;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.5px;white-space:nowrap;padding:3px 9px;box-shadow:0 2px 8px rgba(14,59,46,.35)}
 </style>
 </head>
 <body>
@@ -419,6 +422,18 @@ function init() {
       icon: L.divIcon({ className: 'rail-label', html: esc(st.name), iconSize: [90, 16], iconAnchor: [45, -9] }),
     }).addTo(map);
     bounds.push([st.lat, st.lng]);
+  });
+
+  (DATA.running || []).forEach(function (t) {
+    L.marker([t.lat, t.lng], {
+      interactive: false,
+      icon: L.divIcon({
+        className: '',
+        html: '<div class="rail-running">' + esc(t.trainNo) + ' · ' + t.percent + '%</div>',
+        iconSize: [110, 24], iconAnchor: [55, 12],
+      }),
+    }).addTo(map);
+    bounds.push([t.lat, t.lng]);
   });
 
   function refit() {

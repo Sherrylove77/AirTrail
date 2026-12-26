@@ -31,6 +31,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultReminderMin: 120,
   travelerName: '',
   footprintOrder: [...DEFAULT_FOOTPRINT_ORDER],
+  transportMode: 'flight',
 };
 
 async function readJson<T>(key: string, fallback: T): Promise<T> {
@@ -61,6 +62,7 @@ export async function loadSettings(): Promise<Settings> {
     ...DEFAULT_SETTINGS,
     ...saved,
     footprintOrder: normalizeFootprintOrder(saved.footprintOrder),
+    transportMode: saved.transportMode === 'rail' ? 'rail' : 'flight',
   };
 }
 

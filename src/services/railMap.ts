@@ -1,5 +1,5 @@
 import { stationCoord, type StationCoord } from './stations';
-import { trainStatus, type TrainTrip } from './trainTrips';
+import { trainArrMs, trainDepMs, trainStatus, type TrainTrip } from './trainTrips';
 
 /**
  * 铁路足迹地图数据构建：已完成段画实线、待出发/行驶中画虚线，
@@ -21,9 +21,19 @@ export interface RailMapStation extends StationCoord {
   visits: number;
 }
 
+/** 行驶中列车的估算位置（按出发/到达时刻在起讫站间线性插值，非实时 GPS） */
+export interface RailRunningMarker {
+  trainNo: string;
+  lat: number;
+  lng: number;
+  /** 0-100，按时刻估算的进度 */
+  percent: number;
+}
+
 export interface RailMapData {
   routes: RailMapRoute[];
   stations: RailMapStation[];
+  running: RailRunningMarker[];
   /** 有记录但坐标未覆盖、未在地图显示的站名（去重） */
   unlocated: string[];
 }
@@ -38,6 +48,7 @@ export function buildRailMapData(
   const routeMap = new Map<string, RailMapRoute>();
   const stationMap = new Map<string, RailMapStation>();
   const unlocated = new Set<string>();
+  const running: RailRunningMarker[] = [];
 
   const noteStation = (coord: StationCoord, countVisit: boolean) => {
     const entry = stationMap.get(coord.name) ?? { ...coord, visits: 0 };
@@ -56,6 +67,17 @@ export function buildRailMapData(
     // 站点圆点：任一端能定位就显示；到访次数只计已完成
     if (from) noteStation(from, !upcoming);
     if (to) noteStation(to, !upcoming);
+    if (status === 'running' && from && to) {
+      const dep = trainDepMs(trip);
+      const arr = trainArrMs(trip);
+      const ratio = arr > dep ? Math.min(1, Math.max(0, (now - dep) / (arr - dep))) : 0;
+      running.push({
+        trainNo: trip.trainNo,
+        lat: from.lat + (to.lat - from.lat) * ratio,
+        lng: from.lng + (to.lng - from.lng) * ratio,
+        percent: Math.round(ratio * 100),
+      });
+    }
     if (!from || !to || from.name === to.name) continue;
     // 往返合并为一条线，方向取首次出现
     const key = [from.name, to.name].sort().join('|') + (upcoming ? '|up' : '|done');
@@ -69,6 +91,7 @@ export function buildRailMapData(
       (a, b) => Number(a.upcoming) - Number(b.upcoming) || b.count - a.count,
     ),
     stations: [...stationMap.values()].sort((a, b) => b.visits - a.visits),
+    running,
     unlocated: [...unlocated].sort((a, b) => a.localeCompare(b, 'zh-CN')),
   };
 }

@@ -37,6 +37,7 @@ const settings: Settings = {
     'longest',
     'recent',
   ],
+  transportMode: 'rail',
 };
 
 function makeTrip(patch: Partial<Trip> = {}): Trip {

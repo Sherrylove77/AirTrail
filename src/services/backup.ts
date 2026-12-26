@@ -219,6 +219,7 @@ function sanitizeSettings(raw: unknown): Settings {
         : DEFAULT_SETTINGS.defaultReminderMin,
     travelerName: typeof raw.travelerName === 'string' ? raw.travelerName : '',
     footprintOrder: normalizeFootprintOrder(raw.footprintOrder),
+    transportMode: raw.transportMode === 'rail' ? 'rail' : 'flight',
   };
 }
 

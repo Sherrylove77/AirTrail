@@ -168,6 +168,9 @@ export interface TracePoint {
   t: number;
 }
 
+/** 足迹页与地图页共用的出行模式（飞行 / 铁路），本地持久化记住选择 */
+export type TransportMode = 'flight' | 'rail';
+
 export interface Settings {
   dataSource: 'live' | 'demo';
   /** 自动刷新最短间隔下限（分钟），0 表示关闭；实际间隔按分阶段策略取较大值 */
@@ -178,6 +181,8 @@ export interface Settings {
   travelerName: string;
   /** 足迹页组件顺序（id 数组，见 services/footprintOrder） */
   footprintOrder: string[];
+  /** 足迹/地图当前模式，切换后记住 */
+  transportMode: TransportMode;
 }
 
 export interface WeatherNow {

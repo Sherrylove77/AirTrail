@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_FOOTPRINT_ORDER,
   moveFootprintSection,
+  moveVisibleFootprintSection,
   normalizeFootprintOrder,
+  visibleFootprintSections,
 } from './footprintOrder';
 
 describe('normalizeFootprintOrder', () => {
@@ -37,5 +39,28 @@ describe('moveFootprintSection', () => {
     expect(moveFootprintSection(DEFAULT_FOOTPRINT_ORDER, last, 'down')).toEqual(
       DEFAULT_FOOTPRINT_ORDER,
     );
+  });
+});
+
+describe('visibleFootprintSections / moveVisibleFootprintSection', () => {
+  it('飞行模式不含铁路卡，铁路模式只含铁路卡与票根册', () => {
+    expect(visibleFootprintSections(DEFAULT_FOOTPRINT_ORDER, 'flight')).not.toContain('rail');
+    expect(visibleFootprintSections(DEFAULT_FOOTPRINT_ORDER, 'flight')).toContain('tickets');
+    expect(visibleFootprintSections(DEFAULT_FOOTPRINT_ORDER, 'rail')).toEqual(['rail', 'tickets']);
+  });
+
+  it('模式内移动只交换可见相邻组件，不动另一模式位置', () => {
+    const moved = moveVisibleFootprintSection(DEFAULT_FOOTPRINT_ORDER, 'rail', 'tickets', 'up');
+    expect(visibleFootprintSections(moved, 'rail')).toEqual(['tickets', 'rail']);
+    // 飞行卡仍在最前
+    expect(moved[0]).toBe('flights');
+    const back = moveVisibleFootprintSection(moved, 'rail', 'tickets', 'down');
+    expect(back).toEqual(DEFAULT_FOOTPRINT_ORDER);
+  });
+
+  it('可见列表到头不动', () => {
+    expect(
+      moveVisibleFootprintSection(DEFAULT_FOOTPRINT_ORDER, 'rail', 'rail', 'up'),
+    ).toEqual(DEFAULT_FOOTPRINT_ORDER);
   });
 });

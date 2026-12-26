@@ -48,6 +48,47 @@ export function normalizeFootprintOrder(raw: unknown): FootprintSectionId[] {
   return order;
 }
 
+/**
+ * 各模式下足迹页显示的组件：飞行模式看飞行卡与飞行统计，
+ * 铁路模式看铁路出发牌卡；票根册两模式都保留。
+ */
+export const FOOTPRINT_MODE_SECTIONS: Record<'flight' | 'rail', FootprintSectionId[]> = {
+  flight: ['flights', 'tickets', 'distribution', 'aircraft', 'ranking', 'longest', 'recent'],
+  rail: ['rail', 'tickets'],
+};
+
+/** 当前模式可见组件（按用户保存的全局顺序过滤） */
+export function visibleFootprintSections(
+  order: FootprintSectionId[],
+  mode: 'flight' | 'rail',
+): FootprintSectionId[] {
+  const allowed = new Set(FOOTPRINT_MODE_SECTIONS[mode]);
+  return order.filter((id) => allowed.has(id));
+}
+
+/**
+ * 在当前模式内上/下移动：与可见列表中的相邻组件交换在全局顺序中的位置，
+ * 另一模式的组件位置不受影响。
+ */
+export function moveVisibleFootprintSection(
+  order: FootprintSectionId[],
+  mode: 'flight' | 'rail',
+  id: FootprintSectionId,
+  direction: 'up' | 'down',
+): FootprintSectionId[] {
+  const visible = visibleFootprintSections(order, mode);
+  const index = visible.indexOf(id);
+  if (index < 0) return order;
+  const target = direction === 'up' ? index - 1 : index + 1;
+  if (target < 0 || target >= visible.length) return order;
+  const other = visible[target];
+  const next = [...order];
+  const a = next.indexOf(id);
+  const b = next.indexOf(other);
+  [next[a], next[b]] = [next[b], next[a]];
+  return next;
+}
+
 /** 把某组件上/下移动一位（与相邻组件交换）；到头则原样返回 */
 export function moveFootprintSection(
   order: FootprintSectionId[],
