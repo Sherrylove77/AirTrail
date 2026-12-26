@@ -7,6 +7,7 @@ import { Chips, Section } from './Section';
 import { StationPickerField } from './StationPicker';
 import { TimePicker } from './TimePicker';
 import {
+  blankTrainFormState,
   stationSuggestions,
   stubDraftFromTrainTrip,
   trainStubSourceId,
@@ -161,12 +162,24 @@ export function TrainForm({
       else await addTrainTrip(draft);
       onSaved(`${draft.trainNo} ${draft.fromStation} → ${draft.toStation}`);
       if (!existing) {
-        // 添加页连续添加时清空车次与站点，日期时间保留方便记下一段
-        setTrainNo('');
-        setFromStation('');
-        setToStation('');
-        setSeat('');
-        setPrice('');
+        // 添加成功立即清空全部字段（含日期时间与车型），成功提示由父级保留
+        const blank = blankTrainFormState(deviceToday(), settings.defaultReminderMin);
+        setTrainNo(blank.trainNo);
+        setFromStation(blank.fromStation);
+        setToStation(blank.toStation);
+        setDepDate(blank.depDate);
+        setDepTime(blank.depTime);
+        setArrDate(blank.arrDate);
+        setArrTime(blank.arrTime);
+        setTrainModel(blank.trainModel);
+        setSeat(blank.seat);
+        setPrice(blank.price);
+        setCompanions(blank.companions);
+        setNote(blank.note);
+        setReminder(blank.reminder);
+        setCancelled(blank.cancelled);
+        setDateTarget(null);
+        setTimeTarget(null);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败');

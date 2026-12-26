@@ -4,6 +4,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { AircraftSilhouette } from '../../components/AircraftSilhouette';
+import { ModelPhoto } from '../../components/ModelPhoto';
+import { aircraftImage } from '../../services/modelImages';
 import { AirlineBadge } from '../../components/AirlineBadge';
 import { RouteArc } from '../../components/Brand';
 import { BoardingPass } from '../../components/flight-detail/BoardingPass';
@@ -500,11 +502,13 @@ export default function FlightDetailScreen() {
                   />
                 ) : (
                   <View style={styles.planeArt}>
-                    <AircraftSilhouette
-                      typeCode={typeCode}
-                      modelText={modelText}
-                      width={320}
-                    />
+                    <ModelPhoto image={aircraftImage(typeCode, modelText)} width={320} height={170}>
+                      <AircraftSilhouette
+                        typeCode={typeCode}
+                        modelText={modelText}
+                        width={320}
+                      />
+                    </ModelPhoto>
                   </View>
                 )}
                 {carbon ? (

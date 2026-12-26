@@ -317,3 +317,40 @@ export function stubDraftFromTrainTrip(
     sourceTripId: trainStubSourceId(trip.id),
   };
 }
+
+/** 动车添加表单的空白状态（保存成功后整体重置用，含时间与车型） */
+export interface TrainFormState {
+  trainNo: string;
+  fromStation: string;
+  toStation: string;
+  depDate: string;
+  depTime: string;
+  arrDate: string;
+  arrTime: string;
+  trainModel: string;
+  seat: string;
+  price: string;
+  companions: string;
+  note: string;
+  reminder: number;
+  cancelled: 'yes' | 'no';
+}
+
+export function blankTrainFormState(today: string, defaultReminderMin: number): TrainFormState {
+  return {
+    trainNo: '',
+    fromStation: '',
+    toStation: '',
+    depDate: today,
+    depTime: '',
+    arrDate: today,
+    arrTime: '',
+    trainModel: '',
+    seat: '',
+    price: '',
+    companions: '',
+    note: '',
+    reminder: defaultReminderMin,
+    cancelled: 'no',
+  };
+}

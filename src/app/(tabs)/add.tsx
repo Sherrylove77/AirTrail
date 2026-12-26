@@ -144,6 +144,8 @@ export default function AddScreen() {
     setError(null);
     setResults([]);
     setFlightNo('');
+    setDepIata('');
+    setDate(today);
     setAdded(`${flight.flightIata} 已加入行程`);
   }
 
@@ -210,7 +212,13 @@ export default function AddScreen() {
       setError(result.message ?? '添加失败');
       return;
     }
+    // 手动添加成功立即清空全部字段（含机场与起降时间），成功提示保留
     setFlightNo('');
+    setDate(today);
+    setDepIata('');
+    setArrIata('');
+    setDepTime('');
+    setArrTime('');
     setRegistration('');
     setAircraftType('');
     setAdded(`${code} 已加入足迹`);

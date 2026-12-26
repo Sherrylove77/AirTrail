@@ -6,6 +6,8 @@ import { FitText } from '../../components/FitText';
 import { EmptyState, InfoRow, Section } from '../../components/Section';
 import { TrainCard } from '../../components/TrainCard';
 import { TrainSilhouette } from '../../components/TrainSilhouette';
+import { ModelPhoto } from '../../components/ModelPhoto';
+import { trainImage } from '../../services/modelImages';
 import {
   TRAIN_CATEGORY_LABEL,
   estimateTripKm,
@@ -89,11 +91,17 @@ export default function TrainDetailScreen() {
           {km != null ? ` · 估算里程约 ${Math.round(km)} km（直线距）` : ''}
         </Text>
         <View style={styles.artWrap}>
-          <TrainSilhouette
-            category={category}
-            model={trip.trainModel}
+          <ModelPhoto
+            image={trainImage(trip.trainModel)}
             width={Math.min(width - 72, 520)}
-          />
+            height={Math.round(Math.min(width - 72, 520) * 0.5)}
+          >
+            <TrainSilhouette
+              category={category}
+              model={trip.trainModel}
+              width={Math.min(width - 72, 520)}
+            />
+          </ModelPhoto>
         </View>
         {!trip.trainModel ? (
           <Text style={styles.dim}>编辑记录补上车型后，会进入铁路专页的列车收藏。</Text>

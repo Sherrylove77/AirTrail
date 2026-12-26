@@ -10,6 +10,7 @@ import {
   trainDurationMin,
   trainStatus,
   validateTrainTrip,
+  blankTrainFormState,
   type TrainTrip,
 } from './trainTrips';
 
@@ -198,5 +199,17 @@ describe('normalizeClock / trainTimeError', () => {
     expect(
       trainTimeError({ depDate: '2026-12-26', depTime: '', arrDate: '2026-12-26', arrTime: '10:00' }),
     ).toContain('出发时间');
+  });
+});
+
+describe('blankTrainFormState（添加保存后清空）', () => {
+  it('全部字段回到空白：时间与车型不残留，日期回今天，提醒回默认', () => {
+    const blank = blankTrainFormState('2026-12-26', 60);
+    expect(blank).toEqual({
+      trainNo: '', fromStation: '', toStation: '',
+      depDate: '2026-12-26', depTime: '', arrDate: '2026-12-26', arrTime: '',
+      trainModel: '', seat: '', price: '', companions: '', note: '',
+      reminder: 60, cancelled: 'no',
+    });
   });
 });

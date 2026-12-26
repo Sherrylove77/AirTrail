@@ -17,6 +17,8 @@ import { RailMap } from '../../components/RailMap';
 import { RailPoster } from '../../components/RailPoster';
 import { Chips, EmptyState, Section } from '../../components/Section';
 import { TrainSilhouette } from '../../components/TrainSilhouette';
+import { ModelPhoto } from '../../components/ModelPhoto';
+import { trainImage } from '../../services/modelImages';
 import { buildRailMapData } from '../../services/railMap';
 import {
   TRAIN_CATEGORY_LABEL,
@@ -274,11 +276,17 @@ export default function RailScreen() {
                   {top.lastRoute} · 最近 {top.lastDate.replaceAll('-', '/')}
                 </Text>
                 <View style={styles.modelArt}>
-                  <TrainSilhouette
-                    category={top.category}
-                    model={top.key.startsWith('prefix:') ? undefined : top.label}
+                  <ModelPhoto
+                    image={trainImage(top.key.startsWith('prefix:') ? null : top.label)}
                     width={Math.min(width - 72, 520)}
-                  />
+                    height={Math.round(Math.min(width - 72, 520) * 0.5)}
+                  >
+                    <TrainSilhouette
+                      category={top.category}
+                      model={top.key.startsWith('prefix:') ? undefined : top.label}
+                      width={Math.min(width - 72, 520)}
+                    />
+                  </ModelPhoto>
                 </View>
               </>
             );
@@ -297,15 +305,22 @@ export default function RailScreen() {
                   {item.introYear ? ` · ${item.introYear} 年投运` : ''}
                 </Text>
               </View>
-              <TrainSilhouette
-                category={item.category}
-                model={item.key.startsWith('prefix:') ? undefined : item.label}
+              <ModelPhoto
+                image={trainImage(item.key.startsWith('prefix:') ? null : item.label)}
                 width={width >= 700 ? 220 : 148}
-              />
+                height={width >= 700 ? 110 : 76}
+                showCredit={false}
+              >
+                <TrainSilhouette
+                  category={item.category}
+                  model={item.key.startsWith('prefix:') ? undefined : item.label}
+                  width={width >= 700 ? 220 : 148}
+                />
+              </ModelPhoto>
             </View>
           ))}
           <Text style={styles.note}>
-            按车型聚合（编辑动车记录可补车型）；未记车型的按车次字头归类，里程为直线距估算。
+            按车型聚合（编辑动车记录可补车型）；未记车型的按车次字头归类，里程为直线距估算。车型照片来自 Wikimedia Commons（自由许可，作者与许可见大图下方），无照片的车型显示原创示意。
           </Text>
         </Section>
       ) : null}
