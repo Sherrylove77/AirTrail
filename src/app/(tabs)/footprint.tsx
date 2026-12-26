@@ -4,10 +4,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AircraftSilhouette } from '../../components/AircraftSilhouette';
+import { AircraftArt } from '../../components/ModelArt';
+import { aircraftArtSlug } from '../../services/modelImages';
 import { Donut, DonutLegend, type DonutSlice } from '../../components/Donut';
 import { FitText } from '../../components/FitText';
 import { FootprintMap } from '../../components/FootprintMap';
 import { RailBoardCard } from '../../components/RailBoardCard';
+import { RailMap } from '../../components/RailMap';
+import { buildRailMapData } from '../../services/railMap';
 import { RankBar } from '../../components/Kpi';
 import { kpiValueFontSize } from '../../components/kpiLayout';
 import type { FootprintData } from '../../components/mapHtml';
@@ -136,6 +140,7 @@ export default function FootprintScreen() {
   const { trips, trainTrips, now, settings, ticketStubs, updateSettings } = useApp();
   const [year, setYear] = useState<YearFilter>('all');
   const [metric, setMetric] = useState<Metric>('airline');
+  const [mapMode, setMapMode] = useState<'flight' | 'rail'>('flight');
   const [editingOrder, setEditingOrder] = useState(false);
   const sectionOrder = normalizeFootprintOrder(settings.footprintOrder);
   function moveSection(id: FootprintSectionId, direction: 'up' | 'down') {
@@ -175,6 +180,7 @@ export default function FootprintScreen() {
     }),
     [fp],
   );
+  const railMapData = useMemo(() => buildRailMapData(trainTrips, now), [trainTrips, now]);
 
   const slices = useMemo<DonutSlice[]>(() => {
     const push = (
@@ -304,7 +310,44 @@ export default function FootprintScreen() {
   const sections: Record<FootprintSectionId, ReactNode> = {
     flights: (
       <View style={styles.card}>
-        <FootprintMap data={mapData} height={188} rounded={false} bordered={false} />
+        <View style={styles.mapWrap}>
+          {mapMode === 'flight' ? (
+            <FootprintMap data={mapData} height={188} rounded={false} bordered={false} />
+          ) : railMapData.stations.length > 0 ? (
+            <RailMap
+              data={{ routes: railMapData.routes, stations: railMapData.stations }}
+              height={188}
+              borderless
+            />
+          ) : (
+            <View style={styles.mapEmpty}>
+              <Text style={styles.mapEmptyText}>暂无可定位的动车车站</Text>
+            </View>
+          )}
+          <View style={styles.mapToggle}>
+            {(
+              [
+                { label: '飞行', value: 'flight' as const },
+                { label: '铁路', value: 'rail' as const },
+              ]
+            ).map((opt) => (
+              <Pressable
+                key={opt.value}
+                onPress={() => setMapMode(opt.value)}
+                style={[styles.mapToggleBtn, mapMode === opt.value ? styles.mapToggleOn : null]}
+              >
+                <Text
+                  style={[
+                    styles.mapToggleText,
+                    mapMode === opt.value ? styles.mapToggleTextOn : null,
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
         <View style={styles.cardBody}>
           <FlagRow countries={fp.countries.map((c) => c.code)} itemStyle={styles.flagOnDark} />
           <View style={styles.cardHead}>
@@ -395,7 +438,9 @@ export default function FootprintScreen() {
                 style={styles.typeRow}
                 onPress={() => router.push('/stats/aircraft')}
               >
-                <AircraftSilhouette typeCode={t.code} modelText={t.name} width={96} />
+                <AircraftArt slug={aircraftArtSlug(t.code, t.name)} width={96} height={52}>
+                  <AircraftSilhouette typeCode={t.code} modelText={t.name} width={96} />
+                </AircraftArt>
                 <View style={styles.typeMain}>
                   <View style={styles.typeHead}>
                     <Text style={styles.typeName} numberOfLines={1}>{t.name}</Text>
@@ -577,6 +622,30 @@ export default function FootprintScreen() {
 }
 
 const styles = StyleSheet.create({
+  mapWrap: { position: 'relative' },
+  mapEmpty: {
+    height: 188,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.paper,
+  },
+  mapEmptyText: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
+  mapToggle: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    backgroundColor: 'rgba(14,59,46,0.82)',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(201,164,92,0.6)',
+    padding: 3,
+    gap: 2,
+  },
+  mapToggleBtn: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: radius.pill },
+  mapToggleOn: { backgroundColor: colors.gold },
+  mapToggleText: { color: colors.paper, fontSize: 13, fontWeight: '800' },
+  mapToggleTextOn: { color: colors.primary },
   sectionLink: { color: colors.accent, fontSize: 13, fontWeight: '800' },
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 32 },

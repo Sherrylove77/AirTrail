@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   AIRCRAFT_IMAGES,
   TRAIN_IMAGES,
+  aircraftArtSlug,
   aircraftImage,
   commonsThumbUrl,
   modelImageCredit,
+  trainArtSlug,
   trainImage,
 } from './modelImages';
 
@@ -40,5 +42,36 @@ describe('modelImages 机型/车型 Commons 图映射', () => {
       'https://commons.wikimedia.org/wiki/Special:FilePath/Swiss%20A320.jpg?width=640',
     );
     expect(modelImageCredit(AIRCRAFT_IMAGES['Airbus A320'])).toContain('Wikimedia Commons');
+  });
+});
+
+describe('modelArt 品牌插画映射', () => {
+  it('飞机变体归一到族内代表型', () => {
+    expect(aircraftArtSlug('B737')).toBe('737-800');
+    expect(aircraftArtSlug('B739')).toBe('737-800');
+    expect(aircraftArtSlug('B39M')).toBe('737-max-8');
+    expect(aircraftArtSlug('A20N')).toBe('a320');
+    expect(aircraftArtSlug('A21N')).toBe('a321');
+    expect(aircraftArtSlug('B788')).toBe('787');
+    expect(aircraftArtSlug('B78X')).toBe('787');
+    expect(aircraftArtSlug('A35K')).toBe('a350');
+    expect(aircraftArtSlug('B772')).toBe('777');
+    expect(aircraftArtSlug(null, 'Boeing 737-85N')).toBe('737-800');
+    expect(aircraftArtSlug('C919')).toBe('c919');
+    expect(aircraftArtSlug('A388')).toBe('a380');
+    expect(aircraftArtSlug('BCS3')).toBeNull();
+    expect(aircraftArtSlug(null, null)).toBeNull();
+  });
+
+  it('动车变体归一，未知回退 null', () => {
+    expect(trainArtSlug('CR400AF-Z')).toBe('cr400af');
+    expect(trainArtSlug('CRH380AL')).toBe('crh380a');
+    expect(trainArtSlug('CRH2B')).toBe('crh2a');
+    expect(trainArtSlug('CRH2E')).toBe('crh2a');
+    expect(trainArtSlug('CRH5G')).toBe('crh5a');
+    expect(trainArtSlug('CR200J')).toBe('cr200j');
+    expect(trainArtSlug('CRH2G')).toBe('crh2g');
+    expect(trainArtSlug('HXD1')).toBeNull();
+    expect(trainArtSlug(null)).toBeNull();
   });
 });

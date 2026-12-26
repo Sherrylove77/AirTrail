@@ -19,8 +19,8 @@ const MONO = 'monospace';
 
 /**
  * 铁路足迹卡（出发牌 departures board 形态，参考 RailDek 的设计语言，
- * 视觉融入 AirTrail 深绿鎏金）：深绿牌面、等宽翻牌排版、下一班倒计时行、
- * 深色网络地图作视觉主体、KPI 精简一行。点卡进铁路专页。
+ * 视觉融入 AirTrail 深绿鎏金）：米纸浅色牌面（与飞行深绿卡对照）、深绿字鎏金线、
+ * 等宽翻牌排版、下一班倒计时行、浅色网络地图作视觉主体、KPI 精简一行。点卡进铁路专页。
  */
 export function RailBoardCard({
   trainTrips,
@@ -61,7 +61,7 @@ export function RailBoardCard({
             <FitText style={styles.title}>MY TRAINS</FitText>
           </View>
           <View style={styles.seal}>
-            <Ionicons name="train" size={18} color={colors.gold} />
+            <Ionicons name="train" size={18} color={colors.accent} />
           </View>
         </View>
 
@@ -107,7 +107,6 @@ export function RailBoardCard({
           <RailMap
             data={{ routes: railMap.routes, stations: railMap.stations }}
             height={width >= 700 ? 280 : 216}
-            dark
             borderless
           />
           <Pressable onPress={onOpen} style={styles.mapOverlay} accessibilityLabel="打开铁路专页" />
@@ -130,7 +129,7 @@ export function RailBoardCard({
           <Text style={styles.footHint}>里程为起讫站直线距估算</Text>
           <View style={styles.enterRow}>
             <Text style={styles.enterText}>铁路专页</Text>
-            <Ionicons name="chevron-forward" size={14} color={colors.gold} />
+            <Ionicons name="chevron-forward" size={14} color={colors.accent} />
           </View>
         </View>
       </Pressable>
@@ -147,12 +146,12 @@ export function RailBoardCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.paper,
     borderRadius: radius.lg,
     overflow: 'hidden',
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(201,164,92,0.45)',
+    borderColor: colors.border,
   },
   pressed: { opacity: 0.88 },
   head: {
@@ -164,14 +163,14 @@ const styles = StyleSheet.create({
   },
   headText: { flex: 1, minWidth: 0 },
   eyebrow: {
-    color: colors.gold,
+    color: colors.accent,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 2.4,
     fontFamily: MONO,
   },
   title: {
-    color: colors.paper,
+    color: colors.primary,
     fontSize: 27,
     fontWeight: '800',
     letterSpacing: 2,
@@ -181,9 +180,9 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(201,164,92,0.6)',
+    borderColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -196,32 +195,32 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.28)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(201,164,92,0.35)',
+    borderColor: colors.border,
   },
   boardCellTrain: { minWidth: 64 },
   boardTrainNo: {
-    color: colors.gold,
+    color: colors.accent,
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: 1,
     fontFamily: MONO,
   },
   boardCellRoute: { flex: 1, minWidth: 0 },
-  boardRoute: { color: colors.paper, fontSize: 17, fontWeight: '800', letterSpacing: 0.5 },
-  boardCellLabel: { color: 'rgba(245,239,227,0.62)', fontSize: 11, marginTop: 3, fontFamily: MONO },
+  boardRoute: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: 0.5 },
+  boardCellLabel: { color: colors.textDim, fontSize: 11, marginTop: 3, fontFamily: MONO },
   boardCellStatus: { alignItems: 'flex-end', minWidth: 84 },
-  boardCountdown: { color: colors.paper, fontSize: 14, fontWeight: '800', fontFamily: MONO },
-  boardStatus: { color: colors.cloud, fontSize: 11, fontWeight: '700', marginTop: 3, letterSpacing: 1 },
-  boardEmpty: { color: 'rgba(245,239,227,0.7)', fontSize: 13, fontWeight: '600', fontFamily: MONO },
+  boardCountdown: { color: colors.primary, fontSize: 14, fontWeight: '800', fontFamily: MONO },
+  boardStatus: { color: colors.accentTeal, fontSize: 11, fontWeight: '700', marginTop: 3, letterSpacing: 1 },
+  boardEmpty: { color: colors.textDim, fontSize: 13, fontWeight: '600', fontFamily: MONO },
   mapWrap: { marginTop: 14, position: 'relative' },
   mapOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   mapNote: {
     position: 'absolute',
     left: 12,
     bottom: 10,
-    color: 'rgba(245,239,227,0.75)',
+    color: colors.textDim,
     fontSize: 10,
     fontFamily: MONO,
   },
@@ -232,9 +231,9 @@ const styles = StyleSheet.create({
     paddingTop: 14,
   },
   kpi: { flex: 1, minWidth: 0 },
-  kpiValue: { color: '#FFFFFF', fontSize: 23, fontWeight: '800', letterSpacing: 0.3, fontFamily: MONO },
+  kpiValue: { color: colors.primary, fontSize: 23, fontWeight: '800', letterSpacing: 0.3, fontFamily: MONO },
   kpiLabel: {
-    color: 'rgba(245,239,227,0.58)',
+    color: colors.textDim,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.6,
@@ -248,9 +247,9 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 15,
   },
-  footHint: { color: 'rgba(245,239,227,0.45)', fontSize: 10 },
+  footHint: { color: colors.textFaint, fontSize: 10 },
   enterRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  enterText: { color: colors.gold, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  enterText: { color: colors.accent, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',

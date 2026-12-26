@@ -252,8 +252,18 @@ function init() {
   if (typeof L === 'undefined') { fail('地图组件加载失败，请检查网络后重试'); return; }
 
   var map = L.map('m', { zoomControl: false, attributionControl: true });
-  L.tileLayer(TILE_BASE, { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(map);
+  var baseLayer = L.tileLayer(TILE_BASE, { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(map);
   L.tileLayer(TILE_LABELS, { maxZoom: 16 }).addTo(map);
+  var tileErrors = 0;
+  baseLayer.on('tileerror', function () {
+    tileErrors += 1;
+    if (tileErrors === 3) {
+      map.removeLayer(baseLayer);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 16, attribution: '&copy; OpenStreetMap contributors',
+      }).addTo(map);
+    }
+  });
 
   var bounds = [];
   DATA.routes.forEach(function (r) {
@@ -329,7 +339,7 @@ html,body,#m{margin:0;height:100%;background:${bg};font-family:-apple-system,Bli
 .leaflet-container{background:${bg}}
 .leaflet-control-attribution{background:rgba(12,43,34,.55)!important;color:rgba(255,255,255,.55)!important;font-size:9px!important}
 .leaflet-control-attribution a{color:rgba(255,255,255,.55)!important}
-.rail-label{color:${labelColor};font-size:11px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px ${labelHalo},0 0 4px ${labelHalo},0 0 4px ${labelHalo};white-space:nowrap;text-align:center}
+.rail-label{color:${labelColor};font-size:12px;font-weight:700;letter-spacing:.5px;text-shadow:0 0 4px ${labelHalo},0 0 4px ${labelHalo},0 0 4px ${labelHalo};white-space:nowrap;text-align:center}
 .rail-count{color:#C9A45C;font-size:10px;font-weight:800;text-shadow:0 0 4px ${labelHalo},0 0 4px ${labelHalo};white-space:nowrap;text-align:center}
 </style>
 </head>
@@ -338,6 +348,7 @@ html,body,#m{margin:0;height:100%;background:${bg};font-family:-apple-system,Bli
 <div id="msg">铁路地图加载中…</div>
 <script>
 var DATA = ${payload};
+var DARK = ${dark ? 'true' : 'false'};
 var CDNS = ${JSON.stringify(LEAFLET_CDNS)};
 var TILE_BASE = ${JSON.stringify(dark ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}' : TILE_BASE)};
 var TILE_LABELS = ${JSON.stringify(dark ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}' : TILE_LABELS)};
@@ -383,11 +394,11 @@ function init() {
   DATA.routes.forEach(function (r) {
     var ll = [[r.from.lat, r.from.lng], [r.to.lat, r.to.lng]];
     if (r.upcoming) {
-      L.polyline(ll, { color: '#7FA8A0', weight: 2.5, opacity: 0.95, dashArray: '6 7' }).addTo(map);
+      L.polyline(ll, { color: '#4E7D74', weight: 3.5, opacity: 1, dashArray: '7 7' }).addTo(map);
     } else {
-      var w = 2.5 + Math.min(3.5, (r.count - 1) * 1.2);
-      L.polyline(ll, { color: '#081F17', weight: w + 2.4, opacity: 0.9 }).addTo(map);
-      L.polyline(ll, { color: '#C9A45C', weight: w, opacity: 0.98 }).addTo(map);
+      var w = 3 + Math.min(3.5, (r.count - 1) * 1.2);
+      L.polyline(ll, { color: '#C9A45C', weight: w + 3, opacity: 0.95 }).addTo(map);
+      L.polyline(ll, { color: DARK ? '#E3C98A' : '#0E3B2E', weight: w, opacity: 1 }).addTo(map);
       if (r.count > 1) {
         var mid = [(r.from.lat + r.to.lat) / 2, (r.from.lng + r.to.lng) / 2];
         L.marker(mid, {
@@ -399,7 +410,7 @@ function init() {
     bounds.push(ll[0], ll[1]);
   });
   DATA.stations.forEach(function (st) {
-    var r = 4.5 + Math.min(4, Math.max(0, st.visits - 1) * 1.1);
+    var r = 5.5 + Math.min(4, Math.max(0, st.visits - 1) * 1.1);
     L.circleMarker([st.lat, st.lng], {
       radius: r, color: '#0E3B2E', weight: 2, fillColor: '#C9A45C', fillOpacity: 1,
     }).addTo(map);
@@ -410,14 +421,19 @@ function init() {
     bounds.push([st.lat, st.lng]);
   });
 
-  if (bounds.length > 1) {
-    map.fitBounds(bounds, { padding: [34, 34], maxZoom: 9 });
-  } else if (bounds.length === 1) {
-    map.setView(bounds[0], 8);
-  } else {
-    map.setView([32, 112], 4);
+  function refit() {
+    map.invalidateSize();
+    if (bounds.length > 1) {
+      map.fitBounds(bounds, { padding: [30, 30], maxZoom: 10 });
+    } else if (bounds.length === 1) {
+      map.setView(bounds[0], 8);
+    } else {
+      map.setView([32, 112], 4);
+    }
   }
-  setTimeout(function () { map.invalidateSize(); }, 200);
+  refit();
+  setTimeout(refit, 250);
+  setTimeout(refit, 700);
 }
 loadCss(0);
 </script>

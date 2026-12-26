@@ -7,7 +7,8 @@ import { EmptyState, InfoRow, Section } from '../../components/Section';
 import { TrainCard } from '../../components/TrainCard';
 import { TrainSilhouette } from '../../components/TrainSilhouette';
 import { ModelPhoto } from '../../components/ModelPhoto';
-import { trainImage } from '../../services/modelImages';
+import { TrainArt } from '../../components/ModelArt';
+import { trainArtSlug, trainImage } from '../../services/modelImages';
 import {
   TRAIN_CATEGORY_LABEL,
   estimateTripKm,
@@ -96,11 +97,17 @@ export default function TrainDetailScreen() {
             width={Math.min(width - 72, 520)}
             height={Math.round(Math.min(width - 72, 520) * 0.5)}
           >
-            <TrainSilhouette
-              category={category}
-              model={trip.trainModel}
+            <TrainArt
+              slug={trainArtSlug(trip.trainModel)}
               width={Math.min(width - 72, 520)}
-            />
+              height={Math.round(Math.min(width - 72, 520) * 0.5)}
+            >
+              <TrainSilhouette
+                category={category}
+                model={trip.trainModel}
+                width={Math.min(width - 72, 520)}
+              />
+            </TrainArt>
           </ModelPhoto>
         </View>
         {!trip.trainModel ? (

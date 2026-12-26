@@ -83,3 +83,68 @@ export function trainImage(model?: string | null): ModelImage | null {
     .sort((a, b) => b.length - a.length)[0];
   return prefix ? TRAIN_IMAGES[prefix] : null;
 }
+
+/**
+ * 品牌插画（生图工作室交付，米纸底深绿线鎏金侧面图，assets/models/*.webp）。
+ * 列表与收藏统一用插画保证风格一致；详情页保留真实照片（带来源），
+ * 无照片时用插画。插画为展示用示意，不标注实拍/精确。
+ * 变体归一到族内代表型；无匹配返回 null，UI 回退 SVG，不显示错图。
+ */
+export type AircraftArtSlug =
+  | '737-800' | '737-max-8' | 'a319' | 'a320' | 'a321' | 'e190'
+  | 'c919' | 'arj21' | 'a330' | '767' | '777' | '787'
+  | 'a350' | '747' | 'a380' | 'a340';
+
+export type TrainArtSlug =
+  | 'cr400af' | 'cr400bf' | 'cr300af' | 'cr300bf'
+  | 'crh380a' | 'crh380b' | 'crh380d' | 'crh3c'
+  | 'crh1a' | 'crh1e' | 'crh2a' | 'crh2c'
+  | 'crh5a' | 'crh6a' | 'cr200j' | 'crh2g';
+
+export function aircraftArtSlug(
+  typeCode?: string | null,
+  modelText?: string | null,
+): AircraftArtSlug | null {
+  const name = (modelText ?? aircraftModelName(typeCode) ?? '').toUpperCase();
+  const code = (typeCode ?? '').toUpperCase();
+  const text = `${name} ${code}`;
+  if (/737\s*MAX|B3[789]M|B3XM/.test(text)) return '737-max-8';
+  if (/737|B73\d/.test(text)) return '737-800';
+  if (/A319|A19N/.test(text)) return 'a319';
+  if (/A320|A20N/.test(text)) return 'a320';
+  if (/A321|A21N/.test(text)) return 'a321';
+  if (/A330|A33\d/.test(text)) return 'a330';
+  if (/A340|A34\d/.test(text)) return 'a340';
+  if (/A350|A35[9K]/.test(text)) return 'a350';
+  if (/A380|A388/.test(text)) return 'a380';
+  if (/747|B74\d/.test(text)) return '747';
+  if (/767|B76\d/.test(text)) return '767';
+  if (/777|B77\d/.test(text)) return '777';
+  if (/787|B78\d/.test(text)) return '787';
+  if (/E19[05]|E29[05]/.test(text)) return 'e190';
+  if (/C919/.test(text)) return 'c919';
+  if (/ARJ21|C909/.test(text)) return 'arj21';
+  return null;
+}
+
+export function trainArtSlug(model?: string | null): TrainArtSlug | null {
+  if (!model) return null;
+  const key = model.toUpperCase().replace(/[\s-]/g, '');
+  if (key.startsWith('CR400AF')) return 'cr400af';
+  if (key.startsWith('CR400BF')) return 'cr400bf';
+  if (key.startsWith('CR300AF')) return 'cr300af';
+  if (key.startsWith('CR300BF')) return 'cr300bf';
+  if (key.startsWith('CRH380A') || key.startsWith('CRH380C')) return 'crh380a';
+  if (key.startsWith('CRH380B')) return 'crh380b';
+  if (key.startsWith('CRH380D')) return 'crh380d';
+  if (key.startsWith('CRH3C')) return 'crh3c';
+  if (key.startsWith('CRH1E')) return 'crh1e';
+  if (key.startsWith('CRH1A') || key.startsWith('CRH1B')) return 'crh1a';
+  if (key.startsWith('CRH2G')) return 'crh2g';
+  if (key.startsWith('CRH2C')) return 'crh2c';
+  if (/^CRH2[ABE]/.test(key)) return 'crh2a';
+  if (/^CRH5[AG]/.test(key)) return 'crh5a';
+  if (/^CRH6[AF]/.test(key)) return 'crh6a';
+  if (key.startsWith('CR200J')) return 'cr200j';
+  return null;
+}

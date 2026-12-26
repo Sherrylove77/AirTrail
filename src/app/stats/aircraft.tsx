@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { AircraftSilhouette } from '../../components/AircraftSilhouette';
-import { ModelPhoto } from '../../components/ModelPhoto';
-import { aircraftImage } from '../../services/modelImages';
+import { AircraftArt } from '../../components/ModelArt';
+import { aircraftArtSlug } from '../../services/modelImages';
 import { FitText } from '../../components/FitText';
 import { Chips, EmptyState, Section } from '../../components/Section';
 import { computeAircraftCollection } from '../../services/aircraftCollection';
@@ -66,9 +66,9 @@ export default function AircraftCollectionScreen() {
         <Section title="特殊机型 · 最近解锁" accent={colors.accent}>
           <FitText style={styles.specialName}>{special.name}</FitText>
           <View style={styles.artWrap}>
-            <ModelPhoto image={aircraftImage(special.code, special.name)} width={artWidth} height={Math.round(artWidth * 0.5)}>
+            <AircraftArt slug={aircraftArtSlug(special.code, special.name)} width={artWidth}>
               <AircraftSilhouette typeCode={special.code} modelText={special.name} width={artWidth} />
-            </ModelPhoto>
+            </AircraftArt>
           </View>
           <Text style={styles.specialMeta}>
             第 {collection.typeCount} 个机型，解锁！{special.firstRoute} {special.firstFlightIata}
@@ -107,32 +107,31 @@ export default function AircraftCollectionScreen() {
                 {item.count} 次 · {Math.round(item.share * 100)}%
               </Text>
             </View>
-            <ModelPhoto
-              image={aircraftImage(item.code, item.name)}
+            <AircraftArt
+              slug={aircraftArtSlug(item.code, item.name)}
               width={width >= 700 ? 170 : 118}
               height={width >= 700 ? 92 : 64}
-              showCredit={false}
             >
               <AircraftSilhouette
                 typeCode={item.code}
                 modelText={item.name}
                 width={width >= 700 ? 170 : 118}
               />
-            </ModelPhoto>
+            </AircraftArt>
           </View>
         ))}
       </Section>
 
       <Text style={styles.creditNote}>
-        机型照片来自 Wikimedia Commons（自由许可，作者与许可见特殊机型大图下方）；无照片的机型显示原创示意。
+        机型图为品牌插画示意；航班详情页另有真实照片（Wikimedia Commons 自由许可，标注来源）。
       </Text>
 
       <Section title="最近解锁机型" accent={colors.accentCoral}>
         {collection.recentUnlocks.slice(0, 8).map((item) => (
           <View key={item.name} style={styles.unlockRow}>
-            <ModelPhoto image={aircraftImage(item.code, item.name)} width={104} height={58} showCredit={false}>
+            <AircraftArt slug={aircraftArtSlug(item.code, item.name)} width={104} height={58}>
               <AircraftSilhouette typeCode={item.code} modelText={item.name} width={104} />
-            </ModelPhoto>
+            </AircraftArt>
             <View style={styles.unlockText}>
               <FitText style={styles.unlockName}>{item.name}</FitText>
               <Text style={styles.unlockMeta}>

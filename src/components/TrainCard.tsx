@@ -18,15 +18,15 @@ import { colors, radius, shadow } from '../theme';
 import { FitText } from './FitText';
 
 const STATUS_COLOR: Record<string, string> = {
-  upcoming: colors.cloud,
-  running: '#8FD0B2',
-  arrived: 'rgba(245,239,227,0.55)',
-  cancelled: '#E39A8B',
+  upcoming: colors.accentTeal,
+  running: colors.ok,
+  arrived: colors.textFaint,
+  cancelled: colors.bad,
 };
 
 /**
  * 动车运转记录卡（参考运转记录/RailDek 出发牌形态，只借鉴形态）：
- * 深绿牌面、车次大字、站名+拼音、时刻、车型色标、时长箭头；
+ * 米白卡面（与航班卡同族，深绿字鎏金点缀）、车次大字、站名+拼音、时刻、车型色标、时长箭头；
  * 行驶中显示按时刻估算的进度%与剩余（无实时位置，注明估算）。
  */
 export function TrainCard({
@@ -154,9 +154,9 @@ export function TrainCard({
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    backgroundColor: colors.bgDeep,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(201,164,92,0.45)',
+    borderColor: colors.border,
     borderRadius: radius.lg,
     marginBottom: 12,
     overflow: 'hidden',
@@ -167,15 +167,16 @@ const styles = StyleSheet.create({
   body: { flex: 1, minWidth: 0, padding: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   trainNo: {
-    color: colors.paper,
+    color: colors.text,
     fontSize: 21,
     fontWeight: '800',
     letterSpacing: 1,
     flex: 1,
     fontVariant: ['tabular-nums'],
   },
-  date: { color: 'rgba(245,239,227,0.65)', fontSize: 12, fontWeight: '700' },
+  date: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   pill: {
+    backgroundColor: colors.surfaceAlt,
     borderWidth: 1,
     borderRadius: radius.pill,
     paddingHorizontal: 10,
@@ -185,28 +186,28 @@ const styles = StyleSheet.create({
   route: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 12 },
   end: { flex: 1, minWidth: 0, gap: 2 },
   endRight: { alignItems: 'flex-end' },
-  station: { color: colors.paper, fontSize: 21, fontWeight: '800' },
+  station: { color: colors.text, fontSize: 21, fontWeight: '800' },
   pinyin: {
-    color: 'rgba(245,239,227,0.5)',
+    color: colors.textFaint,
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1.2,
   },
   time: {
-    color: colors.paper,
+    color: colors.text,
     fontSize: 19,
     fontWeight: '700',
     marginTop: 4,
     fontVariant: ['tabular-nums'],
   },
-  nextDay: { color: '#E3C98A', fontSize: 11, fontWeight: '700' },
+  nextDay: { color: colors.accent, fontSize: 11, fontWeight: '700' },
   mid: { width: 92, flexShrink: 1, alignItems: 'center', paddingTop: 4, gap: 3 },
-  duration: { color: 'rgba(245,239,227,0.7)', fontSize: 11, fontWeight: '700' },
+  duration: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   arrowRow: { flexDirection: 'row', alignItems: 'center', width: '100%' },
   arrowLine: { flex: 1, height: 1.5, backgroundColor: colors.gold },
   arrowHead: { color: colors.gold, fontSize: 16, fontWeight: '800', marginLeft: -2 },
   model: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
-  modelDim: { color: 'rgba(245,239,227,0.45)', fontSize: 11, fontWeight: '700' },
+  modelDim: { color: colors.textFaint, fontSize: 11, fontWeight: '700' },
   foot: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -214,16 +215,16 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 12,
   },
-  meta: { color: 'rgba(245,239,227,0.6)', fontSize: 12, fontWeight: '600', flex: 1 },
-  hint: { color: '#E3C98A', fontSize: 12, fontWeight: '800' },
+  meta: { color: colors.textDim, fontSize: 12, fontWeight: '600', flex: 1 },
+  hint: { color: colors.accent, fontSize: 12, fontWeight: '800' },
   progressWrap: { marginTop: 14, gap: 6 },
   progressHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
-  progressPct: { color: '#8FD0B2', fontSize: 20, fontWeight: '800' },
-  progressMeta: { color: 'rgba(245,239,227,0.7)', fontSize: 12, fontWeight: '600' },
+  progressPct: { color: colors.ok, fontSize: 20, fontWeight: '800' },
+  progressMeta: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   progressTrack: {
     height: 5,
     borderRadius: 3,
-    backgroundColor: 'rgba(245,239,227,0.18)',
+    backgroundColor: colors.surfaceAlt,
     position: 'relative',
   },
   progressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.gold },
@@ -233,10 +234,10 @@ const styles = StyleSheet.create({
     width: 13,
     height: 13,
     borderRadius: 7,
-    backgroundColor: colors.bgDeep,
+    backgroundColor: colors.surface,
     borderWidth: 3,
     borderColor: colors.gold,
   },
   progressEnds: { flexDirection: 'row', justifyContent: 'space-between' },
-  progressEnd: { color: 'rgba(245,239,227,0.6)', fontSize: 11, fontWeight: '700' },
+  progressEnd: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
 });
