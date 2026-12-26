@@ -11,7 +11,7 @@ import {
 describe('modelImages 机型/车型 Commons 图映射', () => {
   it('常用机型与车型都有图且带作者许可', () => {
     expect(Object.keys(AIRCRAFT_IMAGES).length).toBeGreaterThanOrEqual(14);
-    expect(Object.keys(TRAIN_IMAGES).length).toBeGreaterThanOrEqual(13);
+    expect(Object.keys(TRAIN_IMAGES).length).toBeGreaterThanOrEqual(4);
     for (const img of [...Object.values(AIRCRAFT_IMAGES), ...Object.values(TRAIN_IMAGES)]) {
       expect(img.file).toMatch(/\.(jpe?g|png)$/i);
       expect(img.author.length).toBeGreaterThan(0);
@@ -30,7 +30,7 @@ describe('modelImages 机型/车型 Commons 图映射', () => {
   it('车型精确与前缀命中，未知回退 null', () => {
     expect(trainImage('CR400AF')).not.toBeNull();
     expect(trainImage('CR400AF-A')).toEqual(trainImage('CR400AF'));
-    expect(trainImage('CRH380AL')).toEqual(trainImage('CRH380A'));
+    expect(trainImage('CRH380A')).toBeNull(); // 许可未核实，回退 SVG
     expect(trainImage('HXD1')).toBeNull();
     expect(trainImage(null)).toBeNull();
   });

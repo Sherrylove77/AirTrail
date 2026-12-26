@@ -43,19 +43,13 @@ export const AIRCRAFT_IMAGES: Record<string, ModelImage> = {
 
 /** 车型 → Commons 图（键为车型大写无空格，如 CR400AF） */
 export const TRAIN_IMAGES: Record<string, ModelImage> = {
+  // 仅收录许可已在 Commons 文件页核实者；其余车型回退 SVG 示意，
+  // 待逐图确认许可版本后再补（CR300AF/BF、CRH380A/B/D、CRH2A、
+  // CRH5A、CRH6A、CR200J 的候选图许可版本未能从页面文本核实）
   CR400AF: { file: 'CR400AF-2024 near Waihuanlu Metro Station in Shanghai, China 20260405.jpg', author: '4084470 0.smil', license: 'CC0' },
-  CR400BF: { file: 'CR400BF-5033@FZS (20210613111804).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CR300AF: { file: 'CR300AF-0003 at Shenzhenbei Railway Station 20250629.jpg', author: 'Nissangeniss', license: 'CC BY-SA 4.0' },
-  CR300BF: { file: 'CR300BF-0032@DZS (20230402113703).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CRH380A: { file: 'CRH380A-2541@SHH (20251220132833).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CRH380B: { file: 'CRH380B-5736@SHH (20251220132703).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CRH380D: { file: 'CRH380D-1509@JIN (20230418124816).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CRH2A: { file: 'CRH2A 2460 at Wuxi Railway Station 20250118.jpg', author: 'Fengshaojian', license: 'CC BY-SA 4.0' },
-  CRH1A: { file: 'CRH1A-1017 at Changsha South Railway Station 20250525.jpg', author: 'Nissangeniss', license: 'CC BY-SA 4.0' },
-  CRH3C: { file: 'CRH3C-3001@VNP (20240629064641).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CRH5A: { file: 'CRH5A-5037@DLC (20240628112225).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CRH6A: { file: 'CRH6A-0475@NNZ (20240525114724).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
-  CR200J: { file: 'CR200J-1042@XAY (20240622175916).jpg', author: 'N509FZ', license: 'CC BY-SA 4.0' },
+  CR400BF: { file: 'CR400BF-3088 near Waihuanlu Metro Station in Shanghai, China 20260405.jpg', author: '4084470 0.smil', license: 'CC0' },
+  CRH3C: { file: 'CRH3C-3060 EMU at Guangzhou South Railway Station.jpg', author: 'Baycrest', license: 'CC BY-SA 2.5' },
+  CRH1A: { file: "CRH1A high-speed train at Shenzhen railway station's platform 1.jpg", author: 'Timothytyy', license: 'CC BY-SA 4.0' },
 };
 
 /** 按机型代码或全称查图；同族变体回退到族内代表图时在表里显式登记 */
