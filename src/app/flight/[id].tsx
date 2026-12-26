@@ -3,7 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import { AircraftImage } from '../../components/AircraftImage';
+import { AircraftSilhouette } from '../../components/AircraftSilhouette';
 import { AirlineBadge } from '../../components/AirlineBadge';
 import { RouteArc } from '../../components/Brand';
 import { BoardingPass } from '../../components/flight-detail/BoardingPass';
@@ -27,6 +27,11 @@ import {
 } from '../../services/flightModel';
 import { haversineKm } from '../../services/geo';
 import { aircraftModelName } from '../../services/aircraft';
+import {
+  aircraftFamilySpec,
+  aircraftFullName,
+  estimateCarbon,
+} from '../../services/aircraftCollection';
 import {
   fetchAircraftByRegistration,
   locateByRegistration,
@@ -255,7 +260,13 @@ export default function FlightDetailScreen() {
             <View style={styles.end}>
               <FitText style={styles.code} maxFontSizeMultiplier={1.15}>{f.dep.iata}</FitText>
               <FitText style={styles.city}>{f.dep.city ?? f.dep.name ?? ''}</FitText>
-              <FitText style={styles.time}>{endClock(f.dep, 'best')}</FitText>
+              <Text style={styles.timeKind}>
+                {f.dep.actual != null ? '实际起飞' : f.dep.estimated != null ? '预计起飞' : '计划起飞'}
+              </Text>
+              <FitText style={styles.time} maxFontSizeMultiplier={1.1}>{endClock(f.dep, 'best')}</FitText>
+              {endClock(f.dep, 'scheduled') !== endClock(f.dep, 'best') ? (
+                <FitText style={styles.planned}>计划 {endClock(f.dep, 'scheduled')}</FitText>
+              ) : null}
             </View>
             <View style={styles.mid}>
               <FitText style={styles.duration}>{formatDuration(f.durationMin)}</FitText>
@@ -265,7 +276,13 @@ export default function FlightDetailScreen() {
             <View style={[styles.end, styles.endRight]}>
               <FitText style={styles.code} maxFontSizeMultiplier={1.15}>{f.arr.iata}</FitText>
               <FitText style={styles.city}>{f.arr.city ?? f.arr.name ?? ''}</FitText>
-              <FitText style={styles.time}>{endClock(f.arr, 'best')}</FitText>
+              <Text style={styles.timeKind}>
+                {f.arr.actual != null ? '实际到达' : f.arr.estimated != null ? '预计到达' : '计划到达'}
+              </Text>
+              <FitText style={styles.time} maxFontSizeMultiplier={1.1}>{endClock(f.arr, 'best')}</FitText>
+              {endClock(f.arr, 'scheduled') !== endClock(f.arr, 'best') ? (
+                <FitText style={styles.planned}>计划 {endClock(f.arr, 'scheduled')}</FitText>
+              ) : null}
             </View>
           </View>
 
@@ -274,6 +291,35 @@ export default function FlightDetailScreen() {
           <Text style={styles.updated}>数据更新于 {formatAgo(f.fetchedAt, now)}</Text>
           {shareMsg ? <Text style={styles.shareMsg}>{shareMsg}</Text> : null}
         </View>
+
+        <Section title="出行信息" accent={colors.accent}>
+          <View style={styles.infoGrid}>
+            {[
+              { label: '值机柜台', value: '待补全', sub: '数据源未提供' },
+              { label: '登机口', value: f.dep.gate ?? '待公布', sub: f.dep.terminal ? `${f.dep.terminal} 航站楼` : '航站楼待公布' },
+              { label: '行李转盘', value: f.arr.baggage ?? '待公布', sub: f.arr.terminal ? `${f.arr.terminal} 航站楼` : '航站楼待公布' },
+              { label: '到达口', value: f.arr.gate ?? '待公布', sub: f.arr.city ?? '' },
+              { label: '飞行时长', value: formatDuration(f.durationMin), sub: total != null ? `${group(total)} km` : '' },
+              {
+                label: '执飞机型',
+                value: aircraft?.typeCode ?? profile?.typeCode ?? '待补全',
+                sub: aircraftFullName(aircraft?.typeCode ?? profile?.typeCode, aircraft?.modelText ?? profile?.modelText) ?? '',
+              },
+              { label: '座位', value: trip.seat ?? '待填写', sub: trip.cabin ? `${trip.cabin} 舱` : '登机牌可编辑' },
+              { label: '状态', value: status.text, sub: sourceText(f) },
+            ].map((cell) => (
+              <View key={cell.label} style={styles.infoCell}>
+                <Text style={styles.infoCellLabel}>{cell.label}</Text>
+                <FitText style={styles.infoCellValue}>{cell.value}</FitText>
+                {cell.sub ? (
+                  <Text style={styles.infoCellSub} numberOfLines={1}>
+                    {cell.sub}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        </Section>
 
         <BoardingPass
           trip={trip}
@@ -406,7 +452,7 @@ export default function FlightDetailScreen() {
           <AirportBlock end={f.arr} weather={weather.arr} now={now} arrival />
         </Section>
 
-        <Section title="飞机与航司" accent={colors.accentViolet}>
+        <Section title="运行信息" accent={colors.accentViolet}>
           <InfoRow label="航司" value={f.airlineName ?? f.airlineIata ?? '—'} />
           {f.codeshare?.flightIata ? (
             <InfoRow
@@ -414,21 +460,63 @@ export default function FlightDetailScreen() {
               value={`${f.codeshare.airlineName ?? ''} ${f.codeshare.flightIata}`.trim()}
             />
           ) : null}
-          {profile?.photoUrl ?? aircraft?.photoUrl ? (
-            <Image
-              source={{ uri: (profile?.photoUrl ?? aircraft?.photoUrl) as string }}
-              style={styles.planePhoto}
-              resizeMode="cover"
-            />
-          ) : aircraft?.typeCode ?? profile?.typeCode ? (
-            <AircraftImage
-              typeCode={aircraft?.typeCode ?? profile?.typeCode}
-              modelText={aircraft?.modelText ?? profile?.modelText}
-              width="100%"
-              height={150}
-              radius={14}
-            />
-          ) : null}
+          {(() => {
+            const typeCode = aircraft?.typeCode ?? profile?.typeCode;
+            const modelText = aircraft?.modelText ?? profile?.modelText;
+            const spec = aircraftFamilySpec(typeCode, modelText);
+            const carbon = estimateCarbon(total, spec);
+            return (
+              <>
+                <FitText style={styles.opModel}>
+                  {aircraftFullName(typeCode, modelText) ?? '机型待补全'}
+                  {spec.seats ? (
+                    <Text style={styles.opSeats}>
+                      {'  '}典型座位 {spec.seats[0]}–{spec.seats[1]} 座
+                    </Text>
+                  ) : null}
+                </FitText>
+                <Text style={styles.opMeta}>
+                  飞行时长 {formatDuration(f.durationMin)}
+                  {total != null ? ` / 飞行里程 ${group(total)} 公里` : ''}
+                </Text>
+                {carbon ? (
+                  <View style={styles.carbonRow}>
+                    <View style={styles.carbonChip}>
+                      <Ionicons name="leaf-outline" size={13} color={colors.ok} />
+                      <Text style={styles.carbonText}>
+                        个人碳排估算 {carbon.perPassengerKg.toFixed(1)} kg
+                        {carbon.totalTonnes != null
+                          ? ` · 全机约 ${carbon.totalTonnes.toFixed(2)} t`
+                          : ''}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+                {profile?.photoUrl ?? aircraft?.photoUrl ? (
+                  <Image
+                    source={{ uri: (profile?.photoUrl ?? aircraft?.photoUrl) as string }}
+                    style={styles.planePhoto}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View style={styles.planeArt}>
+                    <AircraftSilhouette
+                      typeCode={typeCode}
+                      modelText={modelText}
+                      width={320}
+                    />
+                  </View>
+                )}
+                {carbon ? (
+                  <Text style={styles.dim}>
+                    碳排为粗略估算：按航段距离分档的人均因子（{carbon.factorKgPerKm} kg/km）
+                    {carbon.totalTonnes != null ? '，全机按典型座位数中值折算' : ''}，
+                    非航司官方数据。
+                  </Text>
+                ) : null}
+              </>
+            );
+          })()}
           <InfoRow
             label="机型"
             value={
@@ -588,7 +676,43 @@ const styles = StyleSheet.create({
   endRight: { alignItems: 'flex-end' },
   code: { color: colors.text, fontSize: 36, fontWeight: '800', letterSpacing: 1.5, fontVariant: ['tabular-nums'] },
   city: { color: colors.textDim, fontSize: 13, marginTop: 2 },
-  time: { color: colors.text, fontSize: 20, fontWeight: '700', marginTop: 6, fontVariant: ['tabular-nums'] },
+  time: { color: colors.text, fontSize: 34, fontWeight: '800', marginTop: 2, fontVariant: ['tabular-nums'] },
+  timeKind: { color: colors.textFaint, fontSize: 11, fontWeight: '700', marginTop: 8 },
+  planned: { color: colors.textDim, fontSize: 12, fontWeight: '600', marginTop: 2 },
+  infoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  infoCell: {
+    width: '23%',
+    flexGrow: 1,
+    minWidth: 72,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    borderRadius: radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    gap: 3,
+  },
+  infoCellLabel: { color: colors.textFaint, fontSize: 11, fontWeight: '700' },
+  infoCellValue: { color: colors.primary, fontSize: 17, fontWeight: '800' },
+  infoCellSub: { color: colors.textDim, fontSize: 10 },
+  opModel: { color: colors.text, fontSize: 22, fontWeight: '800', marginBottom: 4 },
+  opSeats: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
+  opMeta: { color: colors.textDim, fontSize: 13, marginBottom: 8 },
+  carbonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
+  carbonChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.ok,
+    backgroundColor: colors.surfaceAlt,
+  },
+  carbonText: { color: colors.ok, fontSize: 12, fontWeight: '700' },
+  planeArt: { alignItems: 'center', paddingVertical: 6, marginBottom: 6 },
   mid: { width: 80, flexShrink: 1, alignItems: 'center', paddingBottom: 8, gap: 5 },
   duration: { color: colors.textDim, fontSize: 12 },
   midLine: { width: '100%', height: 2, backgroundColor: colors.border, borderRadius: 1 },

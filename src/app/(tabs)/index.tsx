@@ -264,7 +264,7 @@ export default function TripsScreen() {
             <TrainCard
               trip={item}
               now={now}
-              onPress={() => router.push(`/train/edit?id=${item.id}`)}
+              onPress={() => router.push(`/train/${item.id}`)}
             />
           )}
           renderSectionHeader={({ section }) => (

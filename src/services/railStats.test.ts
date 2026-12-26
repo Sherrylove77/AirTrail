@@ -5,6 +5,8 @@ import {
   nextTrainTrip,
   railYears,
   trainCategory,
+  trainModelIntroYear,
+  trainProgress,
   tripsInYear,
 } from './railStats';
 import type { CoordLookup } from './railMap';
@@ -175,5 +177,34 @@ describe('trainModel 数据兼容', () => {
       arrTime: '10:00',
     });
     expect(withModel?.trainModel).toBe('CR400AF');
+  });
+});
+
+describe('trainProgress / 车型统计字段', () => {
+  it('按时刻估算进度与剩余', () => {
+    const t = trip({ depDate: '2026-12-26', depTime: '08:28', arrDate: '2026-12-26', arrTime: '09:50' });
+    const mid = new Date(2026, 11, 26, 9, 9).getTime();
+    const p = trainProgress(t, mid, lookup)!;
+    expect(p.percent).toBe(50);
+    expect(p.remainMinutes).toBe(41);
+    expect(p.remainKm).not.toBeNull();
+    expect(p.remainKm!).toBeCloseTo(p.totalKm! / 2, 0);
+    expect(trainProgress(t, new Date(2026, 11, 26, 7, 0).getTime(), lookup)!.percent).toBe(0);
+  });
+
+  it('车型投运年份与收藏聚合字段', () => {
+    expect(trainModelIntroYear('CR400AF')).toBe(2017);
+    expect(trainModelIntroYear('CRH380B')).toBe(2011);
+    expect(trainModelIntroYear('UNKNOWN')).toBeNull();
+    const overview = computeRailOverview(
+      [trip({ id: 'x', trainModel: 'CR400BF-S' })],
+      NOW,
+      lookup,
+    );
+    expect(overview.collection[0]).toMatchObject({
+      label: 'CR400BF-S',
+      minutes: 60,
+      lastRoute: '上海虹桥 → 杭州东',
+    });
   });
 });

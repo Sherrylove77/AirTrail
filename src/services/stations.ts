@@ -114,3 +114,16 @@ export function stationCoord(rawName: string): StationCoord | null {
   }
   return null;
 }
+
+const PINYIN_BY_NAME = new Map(DB.map((row) => [row[0], row[1]]));
+
+/** 站名拼音（大写连写，动车卡副标用）；查不到返回 null */
+export function stationPinyin(rawName: string): string | null {
+  const name = rawName.trim();
+  const candidates = [name, name.endsWith('站') ? name.slice(0, -1) : `${name}站`];
+  for (const candidate of candidates) {
+    const hit = PINYIN_BY_NAME.get(candidate);
+    if (hit) return hit.toUpperCase();
+  }
+  return null;
+}

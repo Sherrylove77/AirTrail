@@ -233,23 +233,80 @@ export default function RailScreen() {
       ) : null}
 
       {overview.collection.length > 0 ? (
-        <Section title="列车收藏" accent={colors.accent}>
-          <Text style={styles.note}>
-            按车型聚合（编辑动车记录可补车型）；未记车型的按车次字头归类。
-          </Text>
+        <Section title="车型统计" accent={colors.accent}>
+          {(() => {
+            const top = overview.collection[0];
+            const known = overview.collection.filter((c) => c.introYear != null);
+            const newest = [...known].sort((a, b) => (b.introYear ?? 0) - (a.introYear ?? 0))[0];
+            const classic = [...known].sort((a, b) => (a.introYear ?? 0) - (b.introYear ?? 0))[0];
+            return (
+              <>
+                <View style={styles.modelHead}>
+                  <View style={styles.modelHeadCol}>
+                    <Text style={styles.modelHeadLabel}>火车乘坐</Text>
+                    <Text style={styles.modelHeadValue}>{overview.completedCount}</Text>
+                    <Text style={styles.modelHeadMeta}>
+                      {overview.collection.filter((c) => !c.key.startsWith('prefix:')).length} 个已知车型
+                    </Text>
+                  </View>
+                  {newest ? (
+                    <View style={styles.modelHeadCol}>
+                      <Text style={styles.modelHeadLabel}>最新车型</Text>
+                      <FitText style={styles.modelHeadName}>{newest.label}</FitText>
+                      <Text style={styles.modelHeadMeta}>{newest.introYear} 年投运</Text>
+                    </View>
+                  ) : null}
+                  {classic && classic.key !== newest?.key ? (
+                    <View style={styles.modelHeadCol}>
+                      <Text style={styles.modelHeadLabel}>经典车型</Text>
+                      <FitText style={styles.modelHeadName}>{classic.label}</FitText>
+                      <Text style={styles.modelHeadMeta}>{classic.introYear} 年投运</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.modelTopLabel}>最常乘坐车型</Text>
+                <FitText style={styles.modelTopName}>{top.label}</FitText>
+                <Text style={styles.collectionMeta}>
+                  {top.count} 次行程 · {formatDuration(top.minutes)}
+                  {top.km > 0 ? ` · 约 ${Math.round(top.km).toLocaleString('en-US')} km` : ''}
+                </Text>
+                <Text style={styles.collectionMeta}>
+                  {top.lastRoute} · 最近 {top.lastDate.replaceAll('-', '/')}
+                </Text>
+                <View style={styles.modelArt}>
+                  <TrainSilhouette
+                    category={top.category}
+                    model={top.key.startsWith('prefix:') ? undefined : top.label}
+                    width={Math.min(width - 72, 520)}
+                  />
+                </View>
+              </>
+            );
+          })()}
           {overview.collection.map((item) => (
             <View key={item.key} style={styles.collectionRow}>
-              <TrainSilhouette category={item.category} width={width >= 700 ? 190 : 132} />
               <View style={styles.collectionText}>
                 <FitText style={styles.collectionLabel}>{item.label}</FitText>
                 <Text style={styles.collectionMeta}>
-                  {TRAIN_CATEGORY_LABEL[item.category]} · 乘坐 {item.count} 次
+                  {TRAIN_CATEGORY_LABEL[item.category]} · {item.count} 次行程 ·{' '}
+                  {formatDuration(item.minutes)}
                   {item.km > 0 ? ` · 约 ${Math.round(item.km).toLocaleString('en-US')} km` : ''}
                 </Text>
-                <Text style={styles.collectionMeta}>最近 {item.lastDate}</Text>
+                <Text style={styles.collectionMeta}>
+                  {item.lastRoute} · 最近 {item.lastDate.replaceAll('-', '/')}
+                  {item.introYear ? ` · ${item.introYear} 年投运` : ''}
+                </Text>
               </View>
+              <TrainSilhouette
+                category={item.category}
+                model={item.key.startsWith('prefix:') ? undefined : item.label}
+                width={width >= 700 ? 220 : 148}
+              />
             </View>
           ))}
+          <Text style={styles.note}>
+            按车型聚合（编辑动车记录可补车型）；未记车型的按车次字头归类，里程为直线距估算。
+          </Text>
         </Section>
       ) : null}
 
@@ -356,6 +413,15 @@ const styles = StyleSheet.create({
   stationName: { color: colors.text, fontSize: 15, fontWeight: '800' },
   stationMeta: { color: colors.textFaint, fontSize: 11, marginTop: 2 },
   stationVisits: { color: colors.accent, fontSize: 13, fontWeight: '800' },
+  modelHead: { flexDirection: 'row', gap: 16, marginBottom: 14 },
+  modelHeadCol: { flex: 1, minWidth: 0, gap: 2 },
+  modelHeadLabel: { color: colors.textFaint, fontSize: 12, fontWeight: '700' },
+  modelHeadValue: { color: colors.primary, fontSize: 30, fontWeight: '800', lineHeight: 34 },
+  modelHeadName: { color: colors.text, fontSize: 19, fontWeight: '800', lineHeight: 34 },
+  modelHeadMeta: { color: colors.textDim, fontSize: 11 },
+  modelTopLabel: { color: colors.textFaint, fontSize: 12, fontWeight: '700' },
+  modelTopName: { color: colors.text, fontSize: 36, fontWeight: '800', letterSpacing: 0.5 },
+  modelArt: { alignItems: 'center', paddingVertical: 8 },
   collectionRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -80,7 +80,7 @@ export default function RailStationScreen() {
             <TrainCard
               trip={trip}
               now={now}
-              onPress={() => router.push(`/train/edit?id=${trip.id}`)}
+              onPress={() => router.push(`/train/${trip.id}`)}
             />
           </View>
         ))}

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AircraftImage } from '../../components/AircraftImage';
+import { AircraftSilhouette } from '../../components/AircraftSilhouette';
 import { Donut, DonutLegend, type DonutSlice } from '../../components/Donut';
 import { FitText } from '../../components/FitText';
 import { FootprintMap } from '../../components/FootprintMap';
@@ -378,12 +378,24 @@ export default function FootprintScreen() {
       </Section>
     ),
     aircraft: (
-      <Section title="机型占比" accent={colors.accentTeal}>
+      <Section
+        title="机型收藏"
+        accent={colors.accentTeal}
+        right={
+          <Pressable onPress={() => router.push('/stats/aircraft')} hitSlop={8}>
+            <Text style={styles.sectionLink}>全部机型 ›</Text>
+          </Pressable>
+        }
+      >
         {fp.aircraftTypes.length > 0 ? (
           <>
             {fp.aircraftTypes.slice(0, 8).map((t, i) => (
-              <View key={t.name} style={styles.typeRow}>
-                <AircraftImage typeCode={t.code} modelText={t.name} width={64} height={42} />
+              <Pressable
+                key={t.name}
+                style={styles.typeRow}
+                onPress={() => router.push('/stats/aircraft')}
+              >
+                <AircraftSilhouette typeCode={t.code} modelText={t.name} width={96} />
                 <View style={styles.typeMain}>
                   <View style={styles.typeHead}>
                     <Text style={styles.typeName} numberOfLines={1}>{t.name}</Text>
@@ -403,7 +415,7 @@ export default function FootprintScreen() {
                     />
                   </View>
                 </View>
-              </View>
+              </Pressable>
             ))}
             {fp.aircraftUnknown > 0 ? (
               <Text style={styles.dim}>
@@ -565,6 +577,7 @@ export default function FootprintScreen() {
 }
 
 const styles = StyleSheet.create({
+  sectionLink: { color: colors.accent, fontSize: 13, fontWeight: '800' },
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 32 },
   passportBtn: {

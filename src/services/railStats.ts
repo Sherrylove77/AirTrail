@@ -123,7 +123,13 @@ export interface RailCollectionItem {
   category: TrainCategory;
   count: number;
   km: number;
+  minutes: number;
+  firstDate: string;
   lastDate: string;
+  /** 最近一次乘坐路线 */
+  lastRoute: string;
+  /** 车型投运年份（内置小表，未知为 null） */
+  introYear: number | null;
 }
 
 export interface RailOverview {
@@ -252,10 +258,26 @@ export function computeRailOverview(
     const label = model || `${trainPrefix(trip.trainNo)} 字头列车`;
     const item =
       collectionMap.get(key) ??
-      ({ key, label, category, count: 0, km: 0, lastDate: trip.depDate } satisfies RailCollectionItem);
+      ({
+        key,
+        label,
+        category,
+        count: 0,
+        km: 0,
+        minutes: 0,
+        firstDate: trip.depDate,
+        lastDate: trip.depDate,
+        lastRoute: `${trip.fromStation} → ${trip.toStation}`,
+        introYear: trainModelIntroYear(model),
+      } satisfies RailCollectionItem);
     item.count += 1;
+    item.minutes += minutes;
     if (km != null) item.km += km;
-    if (trip.depDate > item.lastDate) item.lastDate = trip.depDate;
+    if (trip.depDate < item.firstDate) item.firstDate = trip.depDate;
+    if (trip.depDate >= item.lastDate) {
+      item.lastDate = trip.depDate;
+      item.lastRoute = `${trip.fromStation} → ${trip.toStation}`;
+    }
     collectionMap.set(key, item);
   }
 
@@ -339,4 +361,59 @@ export function railYears(trips: TrainTrip[]): number[] {
     if (!t.cancelled) set.add(Number(t.depDate.slice(0, 4)));
   }
   return [...set].sort((a, b) => b - a);
+}
+
+/** 常见车型投运年份（公开常识小表，车型统计「最新/经典」用；未知返回 null） */
+const TRAIN_MODEL_INTRO_YEAR: Record<string, number> = {
+  CR400AF: 2017,
+  CR400BF: 2017,
+  CR300AF: 2019,
+  CR300BF: 2019,
+  CR200J: 2019,
+  CRH380A: 2010,
+  CRH380B: 2011,
+  CRH380C: 2011,
+  CRH380D: 2012,
+  CRH1A: 2007,
+  CRH2A: 2007,
+  CRH3C: 2008,
+  CRH5A: 2007,
+  CRH6A: 2013,
+  CRH6F: 2014,
+};
+
+export function trainModelIntroYear(model?: string | null): number | null {
+  if (!model) return null;
+  const key = model.toUpperCase().replace(/[\s-]/g, '');
+  return TRAIN_MODEL_INTRO_YEAR[key] ?? null;
+}
+
+export interface TrainProgress {
+  /** 0-1，按出发/到达时刻线性估算（无实时位置） */
+  ratio: number;
+  percent: number;
+  remainMinutes: number;
+  /** 估算剩余里程（直线距 × 剩余比例），无坐标为 null */
+  remainKm: number | null;
+  totalKm: number | null;
+}
+
+/** 行驶进度估算：只按时刻线性推算，UI 必须注明估算，不冒充实时位置 */
+export function trainProgress(
+  trip: TrainTrip,
+  now: number,
+  lookup: CoordLookup = stationCoord,
+): TrainProgress | null {
+  const dep = trainDepMs(trip);
+  const arr = trainArrMs(trip);
+  if (arr <= dep) return null;
+  const ratio = Math.min(1, Math.max(0, (now - dep) / (arr - dep)));
+  const totalKm = estimateTripKm(trip, lookup);
+  return {
+    ratio,
+    percent: Math.round(ratio * 100),
+    remainMinutes: Math.max(0, Math.round((arr - now) / 60000)),
+    remainKm: totalKm != null ? totalKm * (1 - ratio) : null,
+    totalKm,
+  };
 }
